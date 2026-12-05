@@ -4,7 +4,7 @@ function ub_render_notification_box_block($attributes){
     extract($attributes);
     return '<div>
     <div class="wp-block-ub-notification-box '. esc_attr($ub_selected_notify) .
-        (isset($className) ? ' ' . esc_attr($className) : '').'"'.($blockID===''? :' id="ub-notification-box-'. esc_attr($blockID) .'"').'>
+        (isset($className) ? ' ' . esc_attr($className) : '').'"'.($blockID === '' ? '' : ' id="ub-notification-box-'. esc_attr($blockID) .'"').'>
         <p class="ub_notify_text"style="text-align: '. esc_attr($align) .';">'. wp_kses_post($ub_notify_info) .'</p>
     </div>
 </div>';

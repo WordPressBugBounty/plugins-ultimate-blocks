@@ -274,6 +274,17 @@ class Ultimate_Blocks_Admin {
 	public function toggle_extension_status() {
 		check_ajax_referer( 'toggle_extension_status' );
 
+		// The nonce only proves the request came from our page, so the
+		// capability of the settings page is checked as well.
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error(
+				array(
+					'error_message' => __( 'You are not allowed to change extension settings.', 'ultimate-blocks' ),
+				),
+				403
+			);
+		}
+
 		if ( isset( $_POST['extension_name'] ) && isset( $_POST['enable'] ) ) {
 			// phpcs:disable
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitization done before foreach loop below.
@@ -309,6 +320,17 @@ class Ultimate_Blocks_Admin {
 	 */
 	public function toggle_block_status() {
 		check_ajax_referer( 'toggle_block_status' );
+
+		// The nonce only proves the request came from our page, so the
+		// capability of the settings page is checked as well.
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error(
+				array(
+					'error_message' => __( 'You are not allowed to change block settings.', 'ultimate-blocks' ),
+				),
+				403
+			);
+		}
 
 		if ( isset( $_POST['block_name'] ) && isset( $_POST['enable'] ) ) {
 			// phpcs:disable
@@ -688,6 +710,10 @@ class Ultimate_Blocks_Admin {
 	 * @since 2.1.6
 	 */
 	public static function UltimateBlocks_review_notice() {
+		// Only site administrators are asked for a review, and only they can hide it.
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
 
 		$install_date = get_option( 'UltimateBlocks_installDate' );
 		$display_date = date( 'Y-m-d h:i:s' );
@@ -715,7 +741,10 @@ class Ultimate_Blocks_Admin {
 			<script>
 				jQuery(document).ready(function ($) {
 					jQuery('.UltimateBlocks_HideReview_Notice').click(function () {
-						var data = {'action': 'UltimateBlocksReviewNoticeHide'};
+						const data = {
+							'action': 'UltimateBlocksReviewNoticeHide',
+							'_ajax_nonce': '<?php echo esc_js( wp_create_nonce( 'UltimateBlocksReviewNoticeHide' ) ); ?>'
+						};
 						jQuery.ajax({
 							url: "<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>",
 							type: "post",
@@ -741,6 +770,12 @@ class Ultimate_Blocks_Admin {
 	 * @since 2.1.6
 	 */
 	public function UltimateBlocks_hide_review_notify() {
+		check_ajax_referer( 'UltimateBlocksReviewNoticeHide' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( null, 403 );
+		}
+
 		update_option( 'UltimateBlocks_review_notify', 'yes' );
 		echo json_encode( array( 'success' ) );
 		exit;

@@ -25,18 +25,25 @@ function ub_multi_buttons_parse($b){
 
     $presetIconSize = array('small' => 25, 'medium' => 30, 'large' => 35, 'larger' => 40);
 
-	if ((!isset($iconType) || isset($iconType) && $iconType === "preset") && $chosenIcon !== '' && !is_null($chosenIcon)) {
+	// Look the icon up once. A name that is not in the icon set (for example one
+	// dropped in a Font Awesome update) returns an empty array; reading [0], [1]
+	// and [2] from it raised three warnings and printed a broken SVG.
+	$icon_data = ((!isset($iconType) || $iconType === "preset") && $chosenIcon !== '' && !is_null($chosenIcon))
+		? Ultimate_Blocks_IconSet::generate_fontawesome_icon($chosenIcon)
+		: array();
+
+	if (count($icon_data) === 3) {
 		$icon = sprintf(
 			'<span class="ub-button-icon-holder">
 				<svg xmlns="http://www.w3.org/2000/svg" height="%1$s" width="%2$s" viewBox="0 0 %3$s %4$s">
-					<path fill="currentColor" d="%5$s">
+					<path fill="currentColor" d="%5$s"></path>
 				</svg>
 			</span>',
 			($iconSize ? : $presetIconSize[$size]) . ($iconUnit === 'em' ? 'em':''),
 			($iconSize ? : $presetIconSize[$size]) . ($iconUnit === 'em' ? 'em' :''),
-			Ultimate_Blocks_IconSet::generate_fontawesome_icon($chosenIcon)[0],
-			Ultimate_Blocks_IconSet::generate_fontawesome_icon($chosenIcon)[1],
-			Ultimate_Blocks_IconSet::generate_fontawesome_icon($chosenIcon)[2]
+			esc_attr($icon_data[0]),
+			esc_attr($icon_data[1]),
+			esc_attr($icon_data[2])
 		);
 	} else if (isset($iconType) && $iconType === "custom") {
 		$icon = apply_filters('ubpro_buttons_custom_image', "", $b);
@@ -348,18 +355,22 @@ function ub_single_button_parse($b) {
 		esc_attr($link_style)
 	);
 
-	if ($chosenIcon !== '') {
+	// Same lookup as in ub_multi_buttons_parse(): once, and no icon when the
+	// name is not in the icon set.
+	$icon_data = $chosenIcon !== '' ? Ultimate_Blocks_IconSet::generate_fontawesome_icon($chosenIcon) : array();
+
+	if (count($icon_data) === 3) {
 		$icon = sprintf(
 			'<span class="ub-button-icon-holder">
 				<svg xmlns="http://www.w3.org/2000/svg" height="%1$s" width="%2$s" viewBox="0 0 %3$s %4$s">
-					<path fill="currentColor" d="%5$s">
+					<path fill="currentColor" d="%5$s"></path>
 				</svg>
 			</span>',
 			esc_attr($iconSize[$size]),
 			esc_attr($iconSize[$size]),
-			Ultimate_Blocks_IconSet::generate_fontawesome_icon($chosenIcon)[0],
-			Ultimate_Blocks_IconSet::generate_fontawesome_icon($chosenIcon)[1],
-			Ultimate_Blocks_IconSet::generate_fontawesome_icon($chosenIcon)[2]
+			esc_attr($icon_data[0]),
+			esc_attr($icon_data[1]),
+			esc_attr($icon_data[2])
 		);
 	} else {
 		$icon = '';

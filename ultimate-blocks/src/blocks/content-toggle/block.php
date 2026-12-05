@@ -118,20 +118,29 @@ function ub_render_content_toggle_panel_block( $attributes, $content, $block_obj
 		'--ub-content-toggle-title-link-color' => isset($titleLinkColor) ? $titleLinkColor : '',
 	);
 
+	// The title bar is the control that opens and closes the panel, so it is
+	// exposed as a button that carries the open state (aria-expanded), and the
+	// panel region is named after it with aria-labelledby. The HTML structure and
+	// classes stay the same so existing styles keep working.
+	$panel_id   = 'ub-content-toggle-panel-' . $index . '-' . $parentID;
+	$trigger_id = 'ub-content-toggle-trigger-' . $index . '-' . $parentID;
+
 	$toggle_wrap = sprintf(
-		'<div class="%1$s"%2$s%3$s aria-controls="%4$s" tabindex="0">
+		'<div class="%1$s"%2$s%3$s id="%10$s" role="button" aria-expanded="%11$s" aria-controls="%4$s" tabindex="0">
 			<%5$s class="%6$s" style="%7$s">%8$s</%5$s>
 			%9$s
 		</div>',
 		$classNamePrefix . '-accordion-title-wrap', // 1
 		 'style="background-color: ' . esc_attr($theme) . ';"' , // 2
 		$preventCollapse ? ' aria-disabled="true"' : '', // 3
-		'ub-content-toggle-panel-' . esc_attr($index) . '-' . esc_attr($parentID), // 4
+		esc_attr($panel_id), // 4
 		esc_attr($titleTag), // 5
 		$classNamePrefix . '-accordion-title ub-content-toggle-title-' . esc_attr($parentID), // 6
 		Ultimate_Blocks\includes\generate_css_string($title_styles) , // 7
 		wp_kses_post($panelTitle), // 8
-		$toggle_icon_html // 9
+		$toggle_icon_html, // 9
+		esc_attr($trigger_id), // 10
+		$should_collapsed ? 'false' : 'true' // 11
 	);
 
 	$panel_wrapper_styles = array_merge(
@@ -142,16 +151,16 @@ function ub_render_content_toggle_panel_block( $attributes, $content, $block_obj
 	return sprintf(
 		'<div %1$s class="%2$s%3$s"%4$s>
 			%5$s
-			<div role="region" aria-expanded="%6$s" class="%7$s" id="%8$s">%9$s</div>
+			<div role="region" aria-labelledby="%6$s" class="%7$s" id="%8$s">%9$s</div>
 		</div>',
 		$toggleID === '' ? '' : 'id="' . esc_attr($toggleID) . '" ', // 1
 		$classNamePrefix . '-accordion', // 2
 		isset($className) ? ' ' . esc_attr($className) : '', // 3
 		'style="' . Ultimate_Blocks\includes\generate_css_string($panel_wrapper_styles) . '"', // 4
 		$toggle_wrap, // 5
-		json_encode(! $should_collapsed), // 6
+		esc_attr($trigger_id), // 6
 		$classNamePrefix . '-accordion-content-wrap' . ( $should_collapsed ? ' ub-hide' : '' ), // 7
-		'ub-content-toggle-panel-' . esc_attr($index) . '-' . esc_attr($parentID), // 8
+		esc_attr($panel_id), // 8
 		$content // 9
 	);
 }

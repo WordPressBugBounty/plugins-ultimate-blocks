@@ -29,6 +29,14 @@ Array.prototype.slice
 		const blockProper = instance.closest(".wp-block-ub-content-filter-block");
 		const initialSelection = blockProper.getAttribute("data-currentselection");
 
+		// The tags are buttons (role="button"), so Enter and Space work like a click.
+		instance.addEventListener("keydown", (e) => {
+			if (e.key === "Enter" || e.key === " ") {
+				e.preventDefault();
+				instance.click();
+			}
+		});
+
 		instance.addEventListener("click", function () {
 			const isOldVersion = this.getAttribute("data-activecolor");
 			this.setAttribute(
@@ -89,6 +97,17 @@ Array.prototype.slice
 				"data-currentselection",
 				JSON.stringify(newSelection),
 			);
+
+			// Keep aria-pressed in step with the selection for every tag of this
+			// category: in single choice mode selecting one tag clears the others.
+			this.parentElement
+				.querySelectorAll(".ub-content-filter-tag")
+				.forEach((tag) =>
+					tag.setAttribute(
+						"aria-pressed",
+						tag.getAttribute("data-tagisselected"),
+					),
+				);
 
 			const matchingOption = blockProper.getAttribute("data-matchingoption");
 

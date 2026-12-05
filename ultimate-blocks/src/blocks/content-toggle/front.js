@@ -11,6 +11,14 @@ const togglePanel = (target) => {
 	const panelContent = target.nextElementSibling;
 	const toggleContainer = target.closest(".wp-block-ub-content-toggle");
 
+	// The title bar is the button, so it carries the open state. Set it right
+	// away instead of after the animation, so screen readers hear the new state
+	// when the button is pressed.
+	target.setAttribute(
+		"aria-expanded",
+		String(panelContent.classList.contains("ub-hide")),
+	);
+
 	if (panelContent.classList.contains("ub-hide")) {
 		const computedStyles = getComputedStyle(panelContent);
 		const topPaddingUnit = computedStyles.paddingTop.match(/[^\d.]+/)[0];
@@ -33,16 +41,36 @@ const togglePanel = (target) => {
 				const siblingToggle = child.querySelector(
 					".wp-block-ub-content-toggle-accordion-title-wrap",
 				);
-				if (siblingToggle !== target) {
+				// Not every child is a panel: the Pro search box sits in the same
+				// container and has no title bar, which used to throw here and leave
+				// the other panels open.
+				if (siblingToggle && siblingToggle !== target) {
 					const siblingContent = siblingToggle.nextElementSibling;
 					const siblingIndicator = siblingToggle.querySelector(
 						".wp-block-ub-content-toggle-accordion-state-indicator",
 					);
 
 					if (!siblingContent.classList.contains("ub-hide")) {
+						siblingToggle.setAttribute("aria-expanded", "false");
 						if (siblingIndicator) siblingIndicator.classList.remove("open");
 						siblingContent.classList.add("ub-toggle-transition");
 						siblingContent.style.height = `${siblingContent.scrollHeight}px`;
+
+						// Finish closing once the animation ends, like the clicked panel
+						// does. Without this the closed sibling kept "ub-hiding" and no
+						// "ub-hide", so it looked closed but needed two presses to reopen.
+						siblingContent.addEventListener(
+							"transitionend",
+							() => {
+								siblingContent.classList.remove(
+									"ub-toggle-transition",
+									"ub-hiding",
+								);
+								siblingContent.classList.add("ub-hide");
+								siblingContent.removeAttribute("style");
+							},
+							{ once: true },
+						);
 
 						setTimeout(() => {
 							siblingContent.classList.add("ub-hiding");
@@ -78,7 +106,6 @@ const togglePanel = (target) => {
 
 	panelContent.addEventListener("transitionend", () => {
 		panelContent.classList.remove("ub-toggle-transition");
-		panelContent.setAttribute("aria-expanded", panelContent.offsetHeight !== 0);
 
 		if (panelContent.offsetHeight === 0) {
 			panelContent.classList.add("ub-hide");

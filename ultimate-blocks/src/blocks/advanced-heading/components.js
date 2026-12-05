@@ -33,6 +33,23 @@ import GenericStyleControl, {
 	createStyleClipboard,
 } from "$Inc/components/GenericStyleControl";
 
+/*
+ * The editor saves the theme's computed font stack (for example
+ * "Manrope, sans-serif") when no font is picked, and "Default" means the theme
+ * font. Only a single family name is a Google font. Same rule as
+ * ub_advanced_heading_google_font() in src/init.php.
+ */
+const isGoogleFont = (font) => !!font && font !== "Default" && !font.includes(",");
+
+// CSS font-family value: a font stack is used as it is, a single family name
+// with spaces is quoted, and "Default" leaves the theme font in place.
+const headingFontFamily = (font) => {
+	if (!font || font === "Default") {
+		return null;
+	}
+	return isGoogleFont(font) && font.includes(" ") ? `'${font}'` : font;
+};
+
 const AdvancedHeadingEdit = ({
 	attributes,
 	setAttributes,
@@ -130,7 +147,7 @@ const AdvancedHeadingEdit = ({
 		fontSize: fontSize ? `${fontSize}px` : null,
 		letterSpacing: isNumber(letterSpacing) ? `${letterSpacing}px` : "",
 		textTransform,
-		fontFamily: fontFamily.includes(" ") ? `'${fontFamily}'` : fontFamily,
+		fontFamily: headingFontFamily(fontFamily),
 		fontWeight,
 		lineHeight: lineHeight ? `${lineHeight}px` : null,
 	};
@@ -302,10 +319,12 @@ const AdvancedHeadingEdit = ({
 					blockName="Advanced Heading"
 				/>
 			</BlockControls>
-			<link
-				rel="stylesheet"
-				href={`https://fonts.googleapis.com/css?family=${fontFamily}`}
-			/>
+			{isGoogleFont(fontFamily) && (
+				<link
+					rel="stylesheet"
+					href={`https://fonts.googleapis.com/css?family=${fontFamily.replace(/ /g, "+")}`}
+				/>
+			)}
 			<RichText
 				ref={elementRef}
 				tagName={level || "h2"}

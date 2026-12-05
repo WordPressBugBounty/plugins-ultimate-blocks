@@ -231,9 +231,58 @@ function strip_xss( $html ) {
 
 	if ($body && $body->childNodes) {
 		foreach ($body->childNodes as $node) {
-			$html_content .= $dom->saveHTML($node);
+			$html_content .= save_dom_html($dom, $node);
 		}
 	}
 
 	return $html_content;
+}
+
+/**
+ * Turn a DOMDocument node back into HTML.
+ *
+ * Use this instead of saveHTML(). libxml writes an attribute value that
+ * contains "&{" without escaping it (an old HTML 4 rule), so a quote or ">"
+ * that WordPress had escaped comes out raw. With wptexturize running after
+ * that, the attribute can break and run JavaScript. The ampersands of those
+ * values are swapped for a marker while saving and written back as "&amp;",
+ * so each value reaches the browser unchanged and fully escaped.
+ *
+ * @param \DOMDocument      $dom  document to save.
+ * @param \DOMNode|null     $node node to save, the whole document when null.
+ * @return string|false HTML, false on failure.
+ */
+function save_dom_html( $dom, $node = null ) {
+	$xpath      = new \DOMXPath( $dom );
+	$risky_attr = $xpath->query( '//@*[contains(., "&{")]' );
+
+	if ( false === $risky_attr || 0 === $risky_attr->length ) {
+		return $dom->saveHTML( $node );
+	}
+
+	$marker    = 'ubamp' . bin2hex( random_bytes( 8 ) );
+	$originals = array();
+
+	// Assigning to DOMAttr::$value reads "&" as an entity and empties a value
+	// like "&{x}", so values are set as text nodes.
+	$set_text = function ( $attr, $value ) use ( $dom ) {
+		while ( $attr->firstChild ) {
+			$attr->removeChild( $attr->firstChild );
+		}
+		$attr->appendChild( $dom->createTextNode( $value ) );
+	};
+
+	foreach ( $risky_attr as $index => $attr ) {
+		$originals[ $index ] = $attr->value;
+		$set_text( $attr, str_replace( '&', $marker, $attr->value ) );
+	}
+
+	$html = $dom->saveHTML( $node );
+
+	// put the real values back, the document may still be used after this.
+	foreach ( $risky_attr as $index => $attr ) {
+		$set_text( $attr, $originals[ $index ] );
+	}
+
+	return false === $html ? false : str_replace( $marker, '&amp;', $html );
 }

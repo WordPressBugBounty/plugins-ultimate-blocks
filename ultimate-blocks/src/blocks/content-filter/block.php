@@ -76,22 +76,31 @@ function ub_render_content_filter_block($attributes, $content, $block){
 		'--ub-content-tags-active-background-color' => isset($attributes['activeButtonColor']) ? $attributes['activeButtonColor'] : '#fcb900',
 		'--ub-content-tags-active-text-color' => isset($attributes['activeButtonTextColor']) ? $attributes['activeButtonTextColor'] : '',
 	);
+	// Each category's tags form a labelled group of toggle buttons, so keyboard
+	// and screen reader users can reach and use them. Blocks saved before block
+	// IDs existed get a generated one for the label id.
+	$filter_id_base = 'ub-content-filter-' . ( $blockID !== '' ? $blockID : wp_unique_id() );
+
     foreach((array)$newFilterArray as $key1 => $filterGroup){
+		$category_name_id = $filter_id_base . '-category-' . $key1;
+
 		$filterList .= sprintf(
 			'<div class="ub-content-filter-category">
-				<div class="ub-content-filter-category-name">%1$s</div>',
-			wp_kses_post($filterGroup['category']) //1
+				<div class="ub-content-filter-category-name" id="%2$s">%1$s</div>',
+			wp_kses_post($filterGroup['category']), //1
+			esc_attr($category_name_id) //2
 		);
 
 		$filters = sprintf(
-			'<div class="ub-content-filter-buttons-wrapper" data-canUseMultiple="%1$s" style="%2$s">',
+			'<div class="ub-content-filter-buttons-wrapper" role="group" aria-labelledby="%3$s" data-canUseMultiple="%1$s" style="%2$s">',
 			json_encode($filterGroup['canUseMultiple']), //1
-			Ultimate_Blocks\includes\generate_css_string($content_filter_buttons_styles)
+			Ultimate_Blocks\includes\generate_css_string($content_filter_buttons_styles), //2
+			esc_attr($category_name_id) //3
 		);
 
 		foreach ($filterGroup['filters'] as $key2 => $tag) {
 			$filters .= sprintf(
-				'<div data-tagIsSelected="false" data-categoryNumber="%1$s" data-filterNumber="%2$s" %3$s class="ub-content-filter-tag" style="%5$s">%4$s</div>',
+				'<div data-tagIsSelected="false" data-categoryNumber="%1$s" data-filterNumber="%2$s" %3$s class="ub-content-filter-tag" role="button" tabindex="0" aria-pressed="false" style="%5$s">%4$s</div>',
 				$key1, //1
 				$key2, //2
 				($blockID === '' ? sprintf(

@@ -159,30 +159,6 @@ Array.prototype.slice.call(document.getElementsByClassName("wp-block-ub-tabbed-c
   instance.addEventListener("focus", function () {
     ub_handleTabEvent(instance);
   });
-  var tabBar = instance.parentElement;
-  var tabBarIsBeingDragged = false;
-  var oldScrollPosition = -1;
-  var oldMousePosition = -1;
-  var tabBarLocation = tabBar.getBoundingClientRect().x || tabBar.getBoundingClientRect().left;
-  tabBar.addEventListener("mousedown", function (e) {
-    tabBarIsBeingDragged = true;
-    oldScrollPosition = tabBar.scrollLeft;
-    oldMousePosition = e.clientX - tabBarLocation;
-  });
-  document.addEventListener("mouseup", function () {
-    if (tabBarIsBeingDragged) {
-      tabBarIsBeingDragged = false;
-      oldScrollPosition = -1;
-      oldMousePosition = -1;
-    }
-  });
-  document.addEventListener("mousemove", function (e) {
-    if (tabBarIsBeingDragged) {
-      e.preventDefault();
-      var newMousePosition = e.clientX - tabBarLocation;
-      tabBar.scrollLeft = oldScrollPosition - newMousePosition + oldMousePosition;
-    }
-  });
 });
 Array.prototype.slice.call(document.getElementsByClassName("wp-block-ub-tabbed-content-tab-title-vertical-wrap")).forEach(function (instance) {
   instance.addEventListener("focus", function () {
@@ -262,7 +238,10 @@ function ub_getTabbedContentDisplayModes(block) {
                 });
               }
               delete instance.dataset.activeTabs;
-              Array.prototype.slice.call(instance.children[1]).forEach(function (child, j) {
+
+              // slice the panel list, not the container element itself:
+              // slicing an element always gave [] so the roles never changed
+              Array.prototype.slice.call(instance.children[1].children).forEach(function (child, j) {
                 if (j % 2 === 1) {
                   child.setAttribute("role", "tabpanel");
                   child.setAttribute("aria-labelledby", child.id.replace("panel", "tab"));
@@ -288,7 +267,7 @@ function ub_getTabbedContentDisplayModes(block) {
                   instance.dataset.activeTabs = JSON.stringify([j]);
                 }
               });
-              Array.prototype.slice.call(instance.children[1]).forEach(function (child, j) {
+              Array.prototype.slice.call(instance.children[1].children).forEach(function (child, j) {
                 if (j % 2 === 1) {
                   child.setAttribute("role", "region");
                   child.removeAttribute("aria-labelledby");
@@ -536,7 +515,11 @@ function ub_initializeTabBlock(instance) {
     _tabBar.setAttribute("aria-orientation", displayModes[currentDisplay].slice(0, -3));
   }
 }
-window.onhashchange = ub_hashTabSwitch;
+
+// addEventListener instead of window.onhashchange: the Table of Contents script
+// also listens for hash changes, and assigning onhashchange let whichever script
+// loaded last replace the other, so tab anchor links stopped switching tabs.
+window.addEventListener("hashchange", ub_hashTabSwitch);
 Array.prototype.slice.call(document.getElementsByClassName("wp-block-ub-tabbed-content-tabs-content")).forEach(function (container) {
   Array.prototype.slice.call(container.children).filter(function (child) {
     return child.classList.contains("wp-block-ub-tabbed-content-accordion-toggle");
@@ -572,7 +555,14 @@ Array.prototype.slice.call(document.getElementsByClassName("wp-block-ub-tabbed-c
     });
   });
 });
-Array.prototype.slice.call(document.getElementsByClassName("wp-block-ub-tabbed-content-tab-holder")).forEach(function (tabBar) {
+
+// Drag to scroll, set up once per horizontal tab bar. The scrolling element is
+// the tab list (the parent of the tab titles), not the tab holder around it.
+// This used to run once per tab, so every tab added another pair of document
+// listeners, and a second copy sat on the tab holder, which never scrolls.
+new Set(Array.prototype.slice.call(document.getElementsByClassName("wp-block-ub-tabbed-content-tab-title-wrap")).map(function (tab) {
+  return tab.parentElement;
+})).forEach(function (tabBar) {
   var tabBarIsBeingDragged = false;
   var oldScrollPosition = -1;
   var oldMousePosition = -1;

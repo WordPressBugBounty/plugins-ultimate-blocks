@@ -19,6 +19,12 @@ function ub_hashHeaderScroll() {
   var offset = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : 0;
   if (window.location.hash) {
     var targetHeading = document.getElementById(window.location.hash.slice(1));
+
+    // The hash may not point at a heading, for example a Tabbed Content
+    // anchor (those use data-tab-anchor, not id). Nothing to scroll to then.
+    if (!targetHeading) {
+      return;
+    }
     var probableHeaders;
     try {
       probableHeaders = document.elementsFromPoint(window.innerWidth / 2, 0);
@@ -222,7 +228,10 @@ document.addEventListener("DOMContentLoaded", function () {
     element.style.scrollBehavior = "smooth";
   });
 });
-window.onhashchange = function () {
+
+// addEventListener so the Tabbed Content block, which also reacts to hash
+// changes, keeps its own listener instead of being replaced by this one.
+window.addEventListener("hashchange", function () {
   var sourceToC = document.querySelector(".ub_table-of-contents");
   if (sourceToC) {
     var type = sourceToC.dataset.scrolltype;
@@ -230,7 +239,7 @@ window.onhashchange = function () {
     var target = type === "namedelement" ? sourceToC.dataset.scrolltarget : "";
     ub_hashHeaderScroll(type, target, offset);
   }
-};
+});
 Array.prototype.slice.call(document.querySelectorAll(".ub_table-of-contents-container li > a")).forEach(function (link) {
   link.addEventListener("click", function (e) {
     var hashlessLink = link.href.replace(link.hash, "");

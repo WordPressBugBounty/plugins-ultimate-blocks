@@ -10044,22 +10044,28 @@ if(!function_exists('ub_generateStarDisplay')){
 		 	$starOutlineColor = '#000000', $className = '', $maskName = '', $size = 20){
 		$stars = '';
 
+		// Block attributes reach this function unchecked, so numbers are cast and
+		// every string is escaped before it goes into the markup.
+		$value = (float) $value;
+		$limit = max( 0, (int) $limit );
+		$mask_prefix = esc_attr( $maskName . $id );
+
 		$starRoute = "m0.75,56.89914l56.02207,0l17.31126,-56.14914l17.31126,56.14914l56.02206,0l-45.32273,34.70168l17.31215,56.14914l-45.32274,-34.70262l-45.32274,34.70262l17.31215,-56.14914l-45.32274,-34.70168z";
 
-		foreach(range(0, $limit - 1) as $current){
+		for ( $current = 0; $current < $limit; $current++ ) {
 			$stars .= '<svg xmlns="http://www.w3.org/2000/svg" height="' . esc_attr($size) . '" width="' . esc_attr($size) . '" viewBox="0 0 150 150">
-			<defs><mask id="' . $maskName . esc_attr($id) . '-' . $current
+			<defs><mask id="' . $mask_prefix . '-' . $current
 			. '"><rect height="150" width="' . ($value - $current > 0 ?
 				($value - $current < 1 ? $value - $current : 1) : 0) * 150
-			. '" y="0" x="0" fill="#fff"/></mask></defs> <path fill="' . $inactiveStarColor . '" stroke-width="2.5"
+			. '" y="0" x="0" fill="#fff"/></mask></defs> <path fill="' . esc_attr($inactiveStarColor) . '" stroke-width="2.5"
 			d="' . $starRoute . '"
 			stroke="' . esc_attr($starOutlineColor) . '"/><path class="star" id="star' . $current .
-			'" mask="url(#' . $maskName . esc_attr($id) . '-' . $current . ')" fill="' . esc_attr($activeStarColor) . '" strokeWidth="2.5"
+			'" mask="url(#' . $mask_prefix . '-' . $current . ')" fill="' . esc_attr($activeStarColor) . '" strokeWidth="2.5"
 			d="' . $starRoute . '" stroke="' . esc_attr($starOutlineColor) . '"/>
 			</svg>';
 		}
 
-		return '<div class="' . $className . '">' . $stars . '</div>';
+		return '<div class="' . esc_attr($className) . '">' . $stars . '</div>';
 	}
 }
 

@@ -41,7 +41,7 @@ function ub_render_testimonial_block($attributes, $_, $block){
 		'<div>
 			<div id="ub_testimonial_%11$s" class="wp-block-ub-testimonial ub_testimonial%1$s" style="%2$s">
 				<div class="ub_testimonial_img" style="%12$s">
-					<img src="%3$s" alt="%4$s" height="100" width="100" />
+					%3$s
 				</div>
 				<div class="ub_testimonial_content">
 					<p class="ub_testimonial_text" style="%5$s">%6$s</p>
@@ -54,8 +54,12 @@ function ub_render_testimonial_block($attributes, $_, $block){
 		</div>',
 		isset($className) ? ' ' . esc_attr($className) : '', // 1
 		Ultimate_Blocks\includes\generate_css_string($wrapper_Styles), // 2
-		esc_url($imgURL), // 3
-		esc_attr($imgAlt), // 4
+		// No image chosen: leave the <img> out instead of printing src="". The
+		// wrapper div stays so the grid layout of the block does not change.
+		$imgURL !== ''
+			? '<img src="' . esc_url($imgURL) . '" alt="' . esc_attr($imgAlt) . '" height="100" width="100" />'
+			: '', // 3
+		'', // 4 (the alt text is now part of %3$s)
 		Ultimate_Blocks\includes\generate_css_string($testimonial_text), // 5
 		wp_kses_post($ub_testimonial_text), // 6
 		Ultimate_Blocks\includes\generate_css_string($testimonial_author), // 7

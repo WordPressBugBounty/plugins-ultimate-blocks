@@ -29,6 +29,13 @@ var UltimateBlocksCounter = /*#__PURE__*/function () {
     key: "updateCounter",
     value: function updateCounter() {
       var _this = this;
+      // A duration of 0 (only possible from the code editor or pasted markup,
+      // the sidebar control stops at 1) has no frames to animate, so the counter
+      // stays on its start number. Before, the interval below never reached its
+      // last frame, never stopped, and printed "-Infinity" sixty times a second.
+      if (!(this.totalFrames > 0)) {
+        return;
+      }
       var frame = 0;
       var countTo = this.stopCounter - this.startCount;
       var interval = setInterval(function () {
@@ -38,7 +45,7 @@ var UltimateBlocksCounter = /*#__PURE__*/function () {
         if (parseInt(_this.counterNumber.innerHTML, 10) !== currentCount) {
           _this.counterNumber.innerHTML = currentCount;
         }
-        if (frame === _this.totalFrames) {
+        if (frame >= _this.totalFrames) {
           clearInterval(interval);
         }
       }, this.frameDuration);

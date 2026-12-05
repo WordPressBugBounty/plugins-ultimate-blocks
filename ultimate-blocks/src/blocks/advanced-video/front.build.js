@@ -2625,8 +2625,26 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   }
 });
 Array.prototype.slice.call(document.getElementsByClassName("ub-advanced-video-thumbnail")).forEach(function (instance) {
-  instance.addEventListener("click", function () {
+  var showVideo = function showVideo() {
+    var hadFocus = document.activeElement === instance;
     instance.setAttribute("hidden", true);
     instance.nextElementSibling.removeAttribute("hidden");
+
+    // The focused thumbnail is hidden now, so focus would fall back to the
+    // page: move it to the video itself so keyboard users carry on from the
+    // player.
+    var player = instance.nextElementSibling.querySelector("iframe, video");
+    if (hadFocus && player) {
+      player.focus();
+    }
+  };
+  instance.addEventListener("click", showVideo);
+
+  // The thumbnail is a button (role="button"), so Enter and Space play too.
+  instance.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      showVideo();
+    }
   });
 });

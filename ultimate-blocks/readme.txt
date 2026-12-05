@@ -3,7 +3,7 @@ Contributors: dotcamp, ultimateblocks, imtiazrayhan, istiakrayhan, erdembircan, 
 Tags: blocks, gutenberg blocks, gutenberg, block editor, free
 Requires at least: 5.8
 Tested up to: 7.1
-Stable tag: 3.7.0
+Stable tag: 3.7.1
 Requires PHP: 7.2
 License: GPL3+
 License URI: http://www.gnu.org/licenses/gpl-3.0.txt
@@ -149,6 +149,41 @@ That's it. You're done!
 3. Tabbed Content Block.
 
 == Changelog ==
+
+= 3.7.1 =
+
+* IMPROVE: Accordions Block - Accordion titles now work as buttons for keyboard and screen reader users, and announce whether they are open or closed.
+* IMPROVE: Content Filter Block - Filter tags can now be used with the keyboard, and screen readers announce them as toggle buttons in a labelled group.
+* IMPROVE: Video Block - The video thumbnail is now a play button that works with the keyboard, and focus moves to the player when it starts.
+* IMPROVE: How-To Block - Images now print their saved alt text.
+* IMPROVE: Styled Box Block - Feature images now print their saved alt text.
+* FIX: Security - Fixed a stored XSS issue where a comment shown inside a block could run JavaScript through the Responsive Control.
+* FIX: Security - Fixed a stored XSS issue in the Styled List block content.
+* FIX: Security - Escaped the star color, class and id in the Review and Star Rating blocks.
+* FIX: Security - Only administrators can now turn blocks and extensions on or off.
+* FIX: Security - The review notice now shows to administrators only, and hiding it checks a nonce.
+* FIX: Tabs Block - Tabs that turn into an accordion on small screens now switch their roles correctly, and dragging the tab bar is set up once per tab bar.
+* FIX: Tabs Block - Links to a tab keep working on pages that also have a Table of Contents.
+* FIX: Accordions Block - With "show only one" turned on, opening a panel now fully closes the others.
+* FIX: Counter Block - An animation duration of 0 no longer runs forever or shows "-Infinity".
+* FIX: How-To Block - Quotes in any field no longer break the schema.
+* FIX: Button Block - An icon missing from the icon set no longer breaks the button, and the icon markup is now valid.
+* FIX: Advanced Heading Block - Google Fonts now load only for real font names, and the theme font stack is used as it is in the editor.
+* FIX: Post Grid Block - Every excluded category is now left out, not only the first.
+* FIX: Post Grid Block - Fixed an error when the block is shown on a page with no current post, such as a 404 page.
+* FIX: Custom CSS - Custom CSS now applies to every block, not only to some of them.
+* FIX: Notification Box Block - Removed a stray "1" printed in the block markup.
+* FIX: Testimonial Block - No empty image is shown when no image is set.
+* FIX: Table of Contents Block - Fixed an error when a link points to a heading that is not on the page.
+* FIX: The plugin now loads when its folder has been renamed.
+* PRO: FIX: Security - Fixed a stored XSS issue where a comment shown inside the Tabs or Accordions block could run JavaScript.
+* PRO: FIX: Security - Escaped the Timeline connector icon.
+* PRO: FIX: Security - The sticky Table of Contents button icon now accepts plain CSS colors only.
+* PRO: FIX: Security - Only users who can edit other users' posts can now change the site-wide saved and default styles.
+* PRO: FIX: Visibility Control - Schedule dates are now kept as saved, and the default dates are saved when a schedule is turned on.
+* PRO: FIX: Accordions Block - Searching for text with characters like "(" or "?" no longer breaks the search.
+* PRO: FIX: Video Block - YouTube channel details are now fetched only when the subscribe button is on and a channel id is set.
+* PRO: FIX: Activation - When the activation checks fail, the pro plugin now deactivates itself and shows why the base plugin could not be installed.
 
 = 3.7.0 =
 

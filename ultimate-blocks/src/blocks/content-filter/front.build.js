@@ -22,6 +22,14 @@ function ub_getSiblings(element, criteria) {
 Array.prototype.slice.call(document.getElementsByClassName("ub-content-filter-tag")).forEach(function (instance) {
   var blockProper = instance.closest(".wp-block-ub-content-filter-block");
   var initialSelection = blockProper.getAttribute("data-currentselection");
+
+  // The tags are buttons (role="button"), so Enter and Space work like a click.
+  instance.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      instance.click();
+    }
+  });
   instance.addEventListener("click", function () {
     var _this = this;
     var isOldVersion = this.getAttribute("data-activecolor");
@@ -63,6 +71,12 @@ Array.prototype.slice.call(document.getElementsByClassName("ub-content-filter-ta
       newSelection[categoryIndex] = JSON.parse(this.getAttribute("data-tagisselected")) ? filterIndex : -1;
     }
     blockProper.setAttribute("data-currentselection", JSON.stringify(newSelection));
+
+    // Keep aria-pressed in step with the selection for every tag of this
+    // category: in single choice mode selecting one tag clears the others.
+    this.parentElement.querySelectorAll(".ub-content-filter-tag").forEach(function (tag) {
+      return tag.setAttribute("aria-pressed", tag.getAttribute("data-tagisselected"));
+    });
     var matchingOption = blockProper.getAttribute("data-matchingoption");
     Array.prototype.slice.call(blockProper.querySelectorAll(":scope > .ub-content-filter-panel")).forEach(function (instance) {
       var panelData = JSON.parse(instance.getAttribute("data-selectedfilters"));

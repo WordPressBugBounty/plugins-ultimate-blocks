@@ -22,8 +22,10 @@ function ub_query_post( $attributes ){
                     (isset($attributes['categoryArray']) ?
                         join(',',array_map(function($c){return $c['id'];}, $attributes['categoryArray'])) : '');
 
-    $excludedCategories = isset($attributes['excludedCategories']) ?
-                join(',',array_map(function($c){return $c['id'];}, $attributes['excludedCategories'])) : '';
+    // category__not_in needs an array. A comma separated string is cast to a
+    // single number, so only the first excluded category was left out.
+    $excludedCategories = isset($attributes['excludedCategories']) && is_array($attributes['excludedCategories']) ?
+                array_map(function($c){return absint(isset($c['id']) ? $c['id'] : 0);}, $attributes['excludedCategories']) : array();
 	$page = isset($pro_query['page']) ? $pro_query['page'] : 1;
 	$post_type = isset($pro_query['postType']) ? $pro_query['postType'] : 'post';
 	/* Setup the query */
@@ -37,7 +39,9 @@ function ub_query_post( $attributes ){
         'category__not_in' => $excludedCategories,
         'post_type' => $post_type,
         'ignore_sticky_posts' => 1,
-        'post__not_in' => array(absint($post->ID)), // Exclude the current post from the grid.
+        // Exclude the current post from the grid. Pages such as a 404 or an
+        // empty search have no current post.
+        'post__not_in' => $post instanceof WP_Post ? array(absint($post->ID)) : array(),
         'tag__in' => $attributes['tagArray'],
         'author__in' => $attributes['authorArray']
     );

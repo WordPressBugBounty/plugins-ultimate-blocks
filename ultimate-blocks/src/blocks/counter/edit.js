@@ -70,6 +70,16 @@ function Edit(props) {
 		}
 	}, []);
 
+	// The sidebar control stops at 1 second, but a duration below that can still
+	// come in from the code editor or pasted markup. Such a counter never animates,
+	// and nothing in the sidebar says why, so raise it to the control's minimum.
+	const { animationDuration } = attributes;
+	useEffect(() => {
+		if (typeof animationDuration === "number" && animationDuration < 1) {
+			setAttributes({ animationDuration: 1 });
+		}
+	}, [animationDuration]);
+
 	const paddingObj = getSpacingCss(padding);
 	const marginObj = getSpacingCss(margin);
 	const gap = getSpacingPresetCssVar(attributes.gap?.all) ?? "";

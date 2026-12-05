@@ -231,33 +231,6 @@ Array.prototype.slice
 		instance.addEventListener("focus", function () {
 			ub_handleTabEvent(instance);
 		});
-		const tabBar = instance.parentElement;
-		let tabBarIsBeingDragged = false;
-		let oldScrollPosition = -1;
-		let oldMousePosition = -1;
-		let tabBarLocation =
-			tabBar.getBoundingClientRect().x || tabBar.getBoundingClientRect().left;
-
-		tabBar.addEventListener("mousedown", function (e) {
-			tabBarIsBeingDragged = true;
-			oldScrollPosition = tabBar.scrollLeft;
-			oldMousePosition = e.clientX - tabBarLocation;
-		});
-		document.addEventListener("mouseup", function () {
-			if (tabBarIsBeingDragged) {
-				tabBarIsBeingDragged = false;
-				oldScrollPosition = -1;
-				oldMousePosition = -1;
-			}
-		});
-		document.addEventListener("mousemove", function (e) {
-			if (tabBarIsBeingDragged) {
-				e.preventDefault();
-				let newMousePosition = e.clientX - tabBarLocation;
-				tabBar.scrollLeft =
-					oldScrollPosition - newMousePosition + oldMousePosition;
-			}
-		});
 	});
 
 Array.prototype.slice
@@ -378,8 +351,10 @@ function ub_getTabbedContentDisplayModes(block) {
 
 								delete instance.dataset.activeTabs;
 
+								// slice the panel list, not the container element itself:
+								// slicing an element always gave [] so the roles never changed
 								Array.prototype.slice
-									.call(instance.children[1])
+									.call(instance.children[1].children)
 									.forEach((child, j) => {
 										if (j % 2 === 1) {
 											child.setAttribute("role", "tabpanel");
@@ -413,7 +388,7 @@ function ub_getTabbedContentDisplayModes(block) {
 										}
 									});
 								Array.prototype.slice
-									.call(instance.children[1])
+									.call(instance.children[1].children)
 									.forEach((child, j) => {
 										if (j % 2 === 1) {
 											child.setAttribute("role", "region");
@@ -768,7 +743,10 @@ function ub_initializeTabBlock(instance) {
 	}
 }
 
-window.onhashchange = ub_hashTabSwitch;
+// addEventListener instead of window.onhashchange: the Table of Contents script
+// also listens for hash changes, and assigning onhashchange let whichever script
+// loaded last replace the other, so tab anchor links stopped switching tabs.
+window.addEventListener("hashchange", ub_hashTabSwitch);
 
 Array.prototype.slice
 	.call(
@@ -824,36 +802,44 @@ Array.prototype.slice
 			});
 	});
 
-Array.prototype.slice
-	.call(
-		document.getElementsByClassName("wp-block-ub-tabbed-content-tab-holder")
-	)
-	.forEach((tabBar) => {
-		let tabBarIsBeingDragged = false;
-		let oldScrollPosition = -1;
-		let oldMousePosition = -1;
+// Drag to scroll, set up once per horizontal tab bar. The scrolling element is
+// the tab list (the parent of the tab titles), not the tab holder around it.
+// This used to run once per tab, so every tab added another pair of document
+// listeners, and a second copy sat on the tab holder, which never scrolls.
+new Set(
+	Array.prototype.slice
+		.call(
+			document.getElementsByClassName(
+				"wp-block-ub-tabbed-content-tab-title-wrap"
+			)
+		)
+		.map((tab) => tab.parentElement)
+).forEach((tabBar) => {
+	let tabBarIsBeingDragged = false;
+	let oldScrollPosition = -1;
+	let oldMousePosition = -1;
 
-		const tabBarLocation =
-			tabBar.getBoundingClientRect().x || tabBar.getBoundingClientRect().left;
+	const tabBarLocation =
+		tabBar.getBoundingClientRect().x || tabBar.getBoundingClientRect().left;
 
-		tabBar.addEventListener("mousedown", function (e) {
-			tabBarIsBeingDragged = true;
-			oldScrollPosition = tabBar.scrollLeft;
-			oldMousePosition = e.clientX - tabBarLocation;
-		});
-		document.addEventListener("mouseup", function () {
-			if (tabBarIsBeingDragged) {
-				tabBarIsBeingDragged = false;
-				oldScrollPosition = -1;
-				oldMousePosition = -1;
-			}
-		});
-		document.addEventListener("mousemove", function (e) {
-			if (tabBarIsBeingDragged) {
-				e.preventDefault();
-				let newMousePosition = e.clientX - tabBarLocation;
-				tabBar.scrollLeft =
-					oldScrollPosition - newMousePosition + oldMousePosition;
-			}
-		});
+	tabBar.addEventListener("mousedown", function (e) {
+		tabBarIsBeingDragged = true;
+		oldScrollPosition = tabBar.scrollLeft;
+		oldMousePosition = e.clientX - tabBarLocation;
 	});
+	document.addEventListener("mouseup", function () {
+		if (tabBarIsBeingDragged) {
+			tabBarIsBeingDragged = false;
+			oldScrollPosition = -1;
+			oldMousePosition = -1;
+		}
+	});
+	document.addEventListener("mousemove", function (e) {
+		if (tabBarIsBeingDragged) {
+			e.preventDefault();
+			const newMousePosition = e.clientX - tabBarLocation;
+			tabBar.scrollLeft =
+				oldScrollPosition - newMousePosition + oldMousePosition;
+		}
+	});
+});

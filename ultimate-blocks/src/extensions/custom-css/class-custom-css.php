@@ -142,17 +142,18 @@ class Ultimate_Blocks_Custom_CSS  {
           $block_name    = isset($block['blockName']) ? $block['blockName'] : "";
           $attributes    = isset($block['attrs']) ? $block['attrs'] : array();
           $block_id      = isset($attributes['blockID']) ? $attributes['blockID'] : '';
-          $final_id = '';
-          // Match the first tag and extract the id attribute
-          preg_match('/<(\w+)[^>]*(?:\s+id=["\']([^"\']*)["\'])?[^>]*>.*<\/\1>/i', $content, $matches);
-
-          if (isset($matches[2])) {
-               $final_id      = esc_attr($matches[2]);
-          } else {
-               $final_id      = esc_attr($this->convert_ub_block_id($block_name, $block_id));
+          // Use the id the block already has on its first element, so the
+          // selector matches it. Many blocks use their own id format (for example
+          // ub-star-rating-<id> or ub_review_<id>), which the fallback below does
+          // not match. \s before id keeps data-id and similar attributes out.
+          if (
+               preg_match('/<\w+\b[^>]*>/', $content, $first_tag) &&
+               preg_match('/\sid\s*=\s*(["\'])([^"\']+)\1/i', $first_tag[0], $id_match)
+          ) {
+               return esc_attr($id_match[2]);
           }
 
-          return $final_id;
+          return esc_attr($this->convert_ub_block_id($block_name, $block_id));
     }
     public function replace_selector($css, $block_id) {
           if (!is_string($css) && empty($css)) {

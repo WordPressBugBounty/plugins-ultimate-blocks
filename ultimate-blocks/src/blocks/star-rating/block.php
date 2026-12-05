@@ -34,17 +34,11 @@ function ub_render_star_rating_block($attributes,$_, $block){
 		'font-size' => isset($attributes['textFontSize']) ? $attributes['textFontSize'] : ''
 	);
 
-    if($blockID === ''){
-        $stars = preg_replace_callback('/<svg ([^>]+)>/', function($svgAttributes){
-            if(preg_match('/fill=\"([^"]+)\"/', $svgAttributes[1], $matches)){
-				if (isset($attributes['starColor'])) {
-					return '<svg ' . $svgAttributes[1] . ' style="fill:' . esc_attr($attributes['starColor']) . ';">';
-				}
-				return '<svg ' . $svgAttributes[1] . ' style="fill:' . $matches[1] . ';">';
-            }
-            return $svgAttributes[0];
-        }, $stars);
-    }
+	// A block for blocks without a blockID used to rewrite the <svg> tags here. It
+	// never changed anything: it looked for a fill attribute on the <svg> tag,
+	// while ub_generateStarDisplay() puts the fill (the star colour) on the shapes
+	// inside it, and the starColor branch read $attributes, which is not in scope
+	// in the callback. The star colour already comes from ub_generateStarDisplay().
 	$classes = array( 'ub-star-rating' );
 	if( !empty($textPosition) ){
 		$classes[] = 'ub-star-rating-text-' . esc_attr($textPosition) ;

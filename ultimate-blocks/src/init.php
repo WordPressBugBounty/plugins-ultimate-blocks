@@ -98,14 +98,37 @@ function ub_load_assets() {
 	);
 }
 add_action( "init", "ub_load_assets" );
-function ub_advanced_heading_add_assets( $fontList ) {
+/**
+ * Google font picked in an Advanced Heading block, or '' when it uses the theme font.
+ *
+ * The editor saves the theme's computed font stack (for example
+ * "Manrope, sans-serif") when no font is picked, "Default" means the theme
+ * font, and older blocks have no fontFamily at all. None of those are Google
+ * fonts, so only a single family name is returned.
+ *
+ * @param array $block parsed block.
+ *
+ * @return string font family name or ''
+ */
+function ub_advanced_heading_google_font( $block ) {
+	$font = isset( $block['attrs']['fontFamily'] ) ? trim( (string) $block['attrs']['fontFamily'] ) : '';
 
-	$fontNames = join( "|", array_filter( $fontList, function ( $item ) {
-		return $item !== 'Default';
-	} ) );
+	if ( '' === $font || 'Default' === $font || false !== strpos( $font, ',' ) ) {
+		return '';
+	}
+
+	return $font;
+}
+
+function ub_advanced_heading_add_assets( $fontList ) {
+	$fontList = array_unique( array_filter( $fontList ) );
+
+	if ( empty( $fontList ) ) {
+		return;
+	}
 
 	wp_enqueue_style( 'ultimate_blocks-advanced-heading-fonts',
-			'https://fonts.googleapis.com/css?family=' . $fontNames );
+			'https://fonts.googleapis.com/css?family=' . join( '|', str_replace( ' ', '+', $fontList ) ) );
 }
 
 function ub_generate_widget_block_list( $output = false ) {
@@ -140,8 +163,6 @@ function ultimate_blocks_cgb_block_assets() {
 
 		$widget_blocks = ub_generate_widget_block_list();
 
-		$defaultFont = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif';
-
 		foreach ( $widget_blocks as $block ) {
 			if ( strpos( $block['blockName'], 'ub/' ) === 0 ) {
 
@@ -151,10 +172,7 @@ function ultimate_blocks_cgb_block_assets() {
 				}
 
 				if ( strpos( $block['blockName'], 'ub/advanced-heading' ) === 0 ) {
-					if ( $block['attrs']['fontFamily'] !== $defaultFont && ! in_array( $block['attrs']['fontFamily'],
-									$advanced_heading_font_list ) ) {
-						array_push( $advanced_heading_font_list, $block['attrs']['fontFamily'] );
-					}
+					$advanced_heading_font_list[] = ub_advanced_heading_google_font( $block );
 				}
 			}
 		}
@@ -171,19 +189,13 @@ function ultimate_blocks_cgb_block_assets() {
 					}
 
 					if ( strpos( $block['blockName'], 'ub/advanced-heading' ) === 0 ) {
-						if ( $block['attrs']['fontFamily'] !== $defaultFont && ! in_array( $block['attrs']['fontFamily'],
-										$advanced_heading_font_list ) ) {
-							array_push( $advanced_heading_font_list, $block['attrs']['fontFamily'] );
-						}
-
+						$advanced_heading_font_list[] = ub_advanced_heading_google_font( $block );
 					}
 				}
 			}
 		}
 
-		if ( count( $advanced_heading_font_list ) > 0 ) {
-			ub_advanced_heading_add_assets( $advanced_heading_font_list );
-		}
+		ub_advanced_heading_add_assets( $advanced_heading_font_list );
 
 	} elseif ( ub_check_is_gutenberg_page() ) {
 		ub_load_assets();

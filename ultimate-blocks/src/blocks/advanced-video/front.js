@@ -2840,8 +2840,28 @@
 Array.prototype.slice
 	.call(document.getElementsByClassName("ub-advanced-video-thumbnail"))
 	.forEach((instance) => {
-		instance.addEventListener("click", function () {
+		const showVideo = () => {
+			const hadFocus = document.activeElement === instance;
+
 			instance.setAttribute("hidden", true);
 			instance.nextElementSibling.removeAttribute("hidden");
+
+			// The focused thumbnail is hidden now, so focus would fall back to the
+			// page: move it to the video itself so keyboard users carry on from the
+			// player.
+			const player = instance.nextElementSibling.querySelector("iframe, video");
+			if (hadFocus && player) {
+				player.focus();
+			}
+		};
+
+		instance.addEventListener("click", showVideo);
+
+		// The thumbnail is a button (role="button"), so Enter and Space play too.
+		instance.addEventListener("keydown", (e) => {
+			if (e.key === "Enter" || e.key === " ") {
+				e.preventDefault();
+				showVideo();
+			}
 		});
 	});

@@ -18,10 +18,18 @@ class UltimateBlocksCounter {
 		this.updateCounter();
 	}
 	updateCounter() {
+		// A duration of 0 (only possible from the code editor or pasted markup,
+		// the sidebar control stops at 1) has no frames to animate, so the counter
+		// stays on its start number. Before, the interval below never reached its
+		// last frame, never stopped, and printed "-Infinity" sixty times a second.
+		if (!(this.totalFrames > 0)) {
+			return;
+		}
+
 		let frame = 0;
 		const countTo = this.stopCounter - this.startCount;
 
-		let interval = setInterval(() => {
+		const interval = setInterval(() => {
 			frame++;
 
 			const progress = this.easeOutQuad(frame / this.totalFrames);
@@ -31,7 +39,7 @@ class UltimateBlocksCounter {
 				this.counterNumber.innerHTML = currentCount;
 			}
 
-			if (frame === this.totalFrames) {
+			if (frame >= this.totalFrames) {
 				clearInterval(interval);
 			}
 		}, this.frameDuration);
