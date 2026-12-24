@@ -1,3 +1,4 @@
+import { registerLegacyBlockType } from "../utils/legacy-blocks";
 import icon from "./icon";
 import TableOfContents, {
 	inspectorControls,
@@ -36,16 +37,16 @@ import metadata from "./block.json";
 import {
 	upgradeButtonLabel,
 	mergeRichTextArray,
-	getParentBlock,
+	useUniqueBlockID,
 } from "../../common";
 import {
 	generateStyles,
 	getBorderCSS,
 	getSingleSideBorderValue,
-	getSpacingCss,
+	getSpacingStyles,
 } from "../utils/styling-helpers";
 
-registerBlockType("ub/table-of-contents", {
+registerLegacyBlockType("ub/table-of-contents", {
 	title: __("Table of Contents"),
 	icon: icon,
 	category: "ultimateblocks",
@@ -75,7 +76,7 @@ registerBlockType("ub/table-of-contents", {
 				<InspectorControls>
 					<PanelBody title={__("Allowed Headers")} initialOpen={true}>
 						{allowedHeaders.map((a, i) => (
-							<PanelRow>
+							<PanelRow key={i}>
 								<label htmlFor={`ub_toggle_h${i + 1}`}>{`H${i + 1}`}</label>
 								<ToggleControl
 									id={`ub_toggle_h${i + 1}`}
@@ -242,12 +243,7 @@ registerBlockType(metadata.name, {
 		if (blockID === "") {
 			props.setAttributes({ blockID: block.clientId });
 		}
-		useEffect(() => {
-			const rootBlock = getParentBlock(rootBlockClientId, "core/block");
-			if (!rootBlock) {
-				props.setAttributes({ blockID: block.clientId });
-			}
-		}, [block?.clientId]);
+		useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, props.setAttributes);
 		// "Show more" works in the editor the same way as on the page: items
 		// past the limit, counted in reading order across all levels like
 		// block.php does, get the same class and stay hidden until the link is
@@ -279,22 +275,13 @@ registerBlockType(metadata.name, {
 				);
 		});
 
-		const paddingObj = getSpacingCss(padding);
-		const marginObj = getSpacingCss(margin);
 
 		let styles = {
-			paddingTop: paddingObj?.top,
-			paddingRight: paddingObj?.right,
-			paddingBottom: paddingObj?.bottom,
-			paddingLeft: paddingObj?.left,
-			marginTop: marginObj?.top,
-			marginRight: marginObj?.right,
-			marginBottom: marginObj?.bottom,
-			marginLeft: marginObj?.left,
+			...getSpacingStyles(padding, margin),
 			borderTop: getSingleSideBorderValue(getBorderCSS(border), "top"),
 			borderLeft: getSingleSideBorderValue(getBorderCSS(border), "left"),
 			borderRight: getSingleSideBorderValue(getBorderCSS(border), "right"),
-			borderBottom: getSingleSideBorderValue(getBorderCSS(border), "top"),
+			borderBottom: getSingleSideBorderValue(getBorderCSS(border), "bottom"),
 			borderTopLeftRadius: borderRadius?.topLeft,
 			borderTopRightRadius: borderRadius?.topRight,
 			borderBottomLeftRadius: borderRadius?.bottomLeft,
@@ -306,21 +293,23 @@ registerBlockType(metadata.name, {
 			}`,
 			style: generateStyles(styles),
 		});
-		return [
-			isSelected && inspectorControls(props),
-			isSelected && blockControls(props),
-			<div {...blockProps}>
-				<div id={`ub_table-of-contents-${blockID}`}>
-					{editorDisplay({
-						...props,
-						canRemoveItemFocus,
-						toggleCanRemoveItemFocus,
-						showAllItems,
-						setShowAllItems,
-					})}
+		return (
+			<>
+				{isSelected && inspectorControls(props)}
+				{isSelected && blockControls(props)}
+				<div {...blockProps}>
+					<div id={`ub_table-of-contents-${blockID}`}>
+						{editorDisplay({
+							...props,
+							canRemoveItemFocus,
+							toggleCanRemoveItemFocus,
+							showAllItems,
+							setShowAllItems,
+						})}
+					</div>
 				</div>
-			</div>,
-		];
+			</>
+		);
 	},
 	save: () => null,
 });

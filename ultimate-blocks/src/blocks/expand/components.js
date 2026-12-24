@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { getDescendantBlocks, getParentBlock } from "../../common";
+import { useUniqueBlockID } from "../../common";
 import GenericStyleControl, {
 	createStyleClipboard,
 } from "$Inc/components/GenericStyleControl";
@@ -19,12 +19,10 @@ import {
 	TextControl,
 	ToggleControl,
 } from "@wordpress/components";
-import { useSelect } from "@wordpress/data";
-import { generateStyles, getSpacingCss } from "../utils/styling-helpers";
+import { generateStyles, getSpacingStyles } from "../utils/styling-helpers";
 export function ExpandRoot(props) {
 	const {
 		block,
-		updateBlockAttributes,
 		attributes,
 		setAttributes,
 		isSelected,
@@ -46,7 +44,6 @@ export function ExpandRoot(props) {
 		margin,
 	} = attributes;
 	const blockProps = useBlockProps();
-	const rootBlock = getParentBlock(rootBlockClientId, "core/block");
 
 	const styleClipboard = createStyleClipboard("ub_expand_copied_style", [
 		"toggleAlign",
@@ -54,54 +51,19 @@ export function ExpandRoot(props) {
 		"margin",
 	]);
 
-	const selectedBlockID = useSelect((select) => {
-		return (
-			select("core/block-editor") || select("core/editor")
-		).getSelectedBlockClientId();
-	}, []);
-
 	useEffect(() => {
 		if (blockID === "") {
 			setAttributes({ blockID: block.clientId });
 		}
 	}, []);
-	useEffect(() => {
-		if (!rootBlock) {
-			setAttributes({ blockID: block.clientId });
-		}
-	}, [block?.clientId]);
+	useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, setAttributes);
 
 	const showPreviewText = __("show more");
 
 	const hidePreviewText = __("show less");
 
-	const fullVersionVisibility =
-		selectedBlockID === block.clientId ||
-		getDescendantBlocks(block)
-			.map((b) => b.clientId)
-			.includes(selectedBlockID);
-
-	if (
-		block.innerBlocks[1] &&
-		block.innerBlocks[1].attributes.isVisible !== fullVersionVisibility &&
-		!rootBlock
-	) {
-		updateBlockAttributes(block.innerBlocks[1].clientId, {
-			isVisible: fullVersionVisibility,
-		});
-	}
-	const paddingObj = getSpacingCss(padding);
-	const marginObj = getSpacingCss(margin);
-
 	let styles = {
-		paddingTop: paddingObj?.top,
-		paddingRight: paddingObj?.right,
-		paddingBottom: paddingObj?.bottom,
-		paddingLeft: paddingObj?.left,
-		marginTop: marginObj?.top,
-		marginRight: marginObj?.right,
-		marginBottom: marginObj?.bottom,
-		marginLeft: marginObj?.left,
+		...getSpacingStyles(padding, margin),
 		...(buttonStyles || {}),
 	};
 	return (
@@ -117,7 +79,7 @@ export function ExpandRoot(props) {
 			{isSelected && (
 				<>
 					<InspectorControls group="settings">
-						<PanelBody title={__("Scroll Settings")}>
+						<PanelBody title={__("Scroll", "ultimate-blocks")} initialOpen={true}>
 							<ToggleControl
 								label={__("Allow scrolling", "ultimate-blocks")}
 								id="ub_expand_toggle_display"
@@ -186,7 +148,7 @@ export function ExpandRoot(props) {
 					{buttonColorControl && buttonColorControl}
 					<InspectorControls group="styles">
 						<PanelBody
-							title={__("Dimension Settings", "ultimate-blocks")}
+							title={__("Dimensions", "ultimate-blocks")}
 							initialOpen={false}
 						>
 							<SpacingControl

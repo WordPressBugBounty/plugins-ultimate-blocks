@@ -98,12 +98,48 @@
     "panelBorder": {
       "type": "object",
       "default": {}
+    },
+    "titleFontSize": {
+      "type": "string",
+      "default": ""
+    },
+    "titleFontFamily": {
+      "type": "string",
+      "default": ""
+    },
+    "titleFontAppearance": {
+      "type": "object",
+      "default": {
+        "fontStyle": "",
+        "fontWeight": ""
+      }
+    },
+    "contentFontSize": {
+      "type": "string",
+      "default": ""
+    },
+    "contentFontFamily": {
+      "type": "string",
+      "default": ""
+    },
+    "contentFontAppearance": {
+      "type": "object",
+      "default": {
+        "fontStyle": "",
+        "fontWeight": ""
+      }
     }
   },
   "providesContext": {
     "parentID": "blockID",
     "panelBorderRadius": "panelBorderRadius",
-    "panelBorder": "panelBorder"
+    "panelBorder": "panelBorder",
+    "titleFontSize": "titleFontSize",
+    "titleFontFamily": "titleFontFamily",
+    "titleFontAppearance": "titleFontAppearance",
+    "contentFontSize": "contentFontSize",
+    "contentFontFamily": "contentFontFamily",
+    "contentFontAppearance": "contentFontAppearance"
   },
   "supports": {},
   "editorStyle": "ultimate_blocks-cgb-block-editor-css",

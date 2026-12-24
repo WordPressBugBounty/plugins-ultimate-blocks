@@ -30,18 +30,7 @@ function ub_render_content_toggle_block( $attributes, $content, $block ) {
 	if ( is_singular() && isset( $block_attrs['hasFAQSchema'] ) && $block_attrs['hasFAQSchema'] ) {
 		add_action( 'wp_footer', 'ub_merge_faqpages', 80 );
 	}
-	$padding = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['padding']) ? $block_attrs['padding'] : array() );
-	$margin  = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['margin']) ? $block_attrs['margin'] : array() );
-	$styles  = array(
-		'padding-top'        => isset($padding['top']) ? $padding['top'] : "",
-		'padding-left'       => isset($padding['left']) ? $padding['left'] : "",
-		'padding-right'      => isset($padding['right']) ? $padding['right'] : "",
-		'padding-bottom'     => isset($padding['bottom']) ? $padding['bottom'] : "",
-		'margin-top'         => !empty($margin['top']) ? $margin['top']  : "",
-		'margin-left'        => !empty($margin['left']) ? $margin['left']  : "",
-		'margin-right'       => !empty($margin['right']) ? $margin['right']  : "",
-		'margin-bottom'      => !empty($margin['bottom']) ? $margin['bottom']  : "",
-	);
+	$styles = Ultimate_Blocks\includes\get_spacing_styles( $block_attrs );
 
 	$classes                  = array('wp-block-ub-content-toggle');
 
@@ -113,10 +102,25 @@ function ub_render_content_toggle_panel_block( $attributes, $content, $block_obj
 		$should_collapsed ? '' : ' open',
 		esc_attr($toggleColor)
 	);
+	// Title and content typography are set on the Accordion block and reach
+	// each panel through block context. Unset values are dropped.
+	$title_font_appearance   = isset( $block_context['titleFontAppearance'] ) ? $block_context['titleFontAppearance'] : array();
+	$content_font_appearance = isset( $block_context['contentFontAppearance'] ) ? $block_context['contentFontAppearance'] : array();
 	$title_styles = array(
 		'color' => isset($titleColor) ? $titleColor : '',
 		'--ub-content-toggle-title-link-color' => isset($titleLinkColor) ? $titleLinkColor : '',
+		'font-size'   => isset( $block_context['titleFontSize'] ) ? $block_context['titleFontSize'] : '',
+		'font-family' => isset( $block_context['titleFontFamily'] ) ? $block_context['titleFontFamily'] : '',
+		'font-style'  => isset( $title_font_appearance['fontStyle'] ) ? $title_font_appearance['fontStyle'] : '',
+		'font-weight' => isset( $title_font_appearance['fontWeight'] ) ? $title_font_appearance['fontWeight'] : '',
 	);
+	$content_styles = array(
+		'font-size'   => isset( $block_context['contentFontSize'] ) ? $block_context['contentFontSize'] : '',
+		'font-family' => isset( $block_context['contentFontFamily'] ) ? $block_context['contentFontFamily'] : '',
+		'font-style'  => isset( $content_font_appearance['fontStyle'] ) ? $content_font_appearance['fontStyle'] : '',
+		'font-weight' => isset( $content_font_appearance['fontWeight'] ) ? $content_font_appearance['fontWeight'] : '',
+	);
+	$content_style_string = Ultimate_Blocks\includes\generate_css_string( $content_styles );
 
 	// The title bar is the control that opens and closes the panel, so it is
 	// exposed as a button that carries the open state (aria-expanded), and the
@@ -151,7 +155,7 @@ function ub_render_content_toggle_panel_block( $attributes, $content, $block_obj
 	return sprintf(
 		'<div %1$s class="%2$s%3$s"%4$s>
 			%5$s
-			<div role="region" aria-labelledby="%6$s" class="%7$s" id="%8$s">%9$s</div>
+			<div role="region" aria-labelledby="%6$s" class="%7$s" id="%8$s"%10$s>%9$s</div>
 		</div>',
 		$toggleID === '' ? '' : 'id="' . esc_attr($toggleID) . '" ', // 1
 		$classNamePrefix . '-accordion', // 2
@@ -161,7 +165,8 @@ function ub_render_content_toggle_panel_block( $attributes, $content, $block_obj
 		esc_attr($trigger_id), // 6
 		$classNamePrefix . '-accordion-content-wrap' . ( $should_collapsed ? ' ub-hide' : '' ), // 7
 		esc_attr($panel_id), // 8
-		$content // 9
+		$content, // 9
+		'' === $content_style_string ? '' : ' style="' . esc_attr( $content_style_string ) . '"' // 10
 	);
 }
 function ub_register_content_toggle_panel_block() {
@@ -441,7 +446,9 @@ function content_toggle_panel_context( $current_context, $current_block, $parent
 	$target_content_toggle_parts = array( 'ub/content-toggle-panel-block', 'ub/content-toggle-panel' );
 
 	if ( in_array( $current_block['blockName'], $target_content_toggle_parts, true ) ) {
-		if ( ! isset( $current_context['parentID'] ) && ! is_null( $parent_block ) ) {
+		// Old Accordion blocks have no blockID: leave parentID unset for them,
+		// as the panel only reads it after an isset() check.
+		if ( ! isset( $current_context['parentID'] ) && ! is_null( $parent_block ) && isset( $parent_block->parsed_block['attrs']['blockID'] ) ) {
 			$current_context['parentID'] = $parent_block->parsed_block['attrs']['blockID'];
 		}
 	}

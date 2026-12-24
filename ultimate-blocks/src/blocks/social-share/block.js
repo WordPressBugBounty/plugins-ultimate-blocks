@@ -31,8 +31,8 @@ import GenericStyleControl, {
 } from "$Inc/components/GenericStyleControl";
 
 import { useEffect, useState } from "react";
-import { getParentBlock } from "../../common";
-import { generateStyles, getSpacingCss } from "../utils/styling-helpers";
+import { useUniqueBlockID } from "../../common";
+import { generateStyles, getSpacingStyles } from "../utils/styling-helpers";
 
 // variables
 const iconSizes = {
@@ -281,16 +281,7 @@ function SocialShareMain(props) {
 			setHasTransitioned(true);
 		}
 	}, []);
-	useEffect(() => {
-		if (!block) {
-			return;
-		}
-
-		const rootBlock = getParentBlock(rootBlockClientId, "core/block");
-		if (!rootBlock) {
-			setAttributes({ blockID: block.clientId });
-		}
-	}, [block?.clientId]);
+	useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, setAttributes);
 
 	const styleClipboard = createStyleClipboard("ub_social_share_copied_style", [
 		"align",
@@ -303,18 +294,9 @@ function SocialShareMain(props) {
 		"iconBorderRadius",
 	]);
 
-	const paddingObj = getSpacingCss(padding);
-	const marginObj = getSpacingCss(margin);
 
 	let styles = {
-		paddingTop: paddingObj?.top,
-		paddingRight: paddingObj?.right,
-		paddingBottom: paddingObj?.bottom,
-		paddingLeft: paddingObj?.left,
-		marginTop: marginObj?.top,
-		marginRight: marginObj?.right,
-		marginBottom: marginObj?.bottom,
-		marginLeft: marginObj?.left,
+		...getSpacingStyles(padding, margin),
 	};
 	return (
 		<>

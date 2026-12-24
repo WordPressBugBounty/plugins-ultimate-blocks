@@ -1,3 +1,4 @@
+import { registerLegacyBlockType } from "../utils/legacy-blocks";
 import icons from "./icons";
 import {
 	version_1_1_2,
@@ -7,7 +8,7 @@ import {
 } from "./oldVersions";
 import metadata from "./block.json";
 import { blockControls, inspectorControls, editorDisplay } from "./components";
-import { mergeRichTextArray, upgradeButtonLabel } from "../../common";
+import { mergeRichTextArray, upgradeButtonLabel, useUniqueBlockID } from "../../common";
 import { useEffect, useState } from "react";
 
 import { __ } from "@wordpress/i18n";
@@ -17,7 +18,6 @@ import { compose } from "@wordpress/compose";
 
 import { withDispatch, withSelect, useSelect } from "@wordpress/data";
 import { useBlockProps } from "@wordpress/block-editor";
-import { getParentBlock } from "../../common";
 /**
  * Register: aa Gutenberg Block.
  *
@@ -31,7 +31,7 @@ import { getParentBlock } from "../../common";
  * @return {?WPBlock}          The block, if it has been successfully
  *                             registered; otherwise `undefined`.
  */
-registerBlockType("ub/testimonial-block", {
+registerLegacyBlockType("ub/testimonial-block", {
 	title: __("Testimonial"),
 	icon: icons.testimonial,
 	category: "ultimateblocks",
@@ -229,12 +229,7 @@ registerBlockType(metadata.name, {
 				props.setAttributes({ blockID: block.clientId });
 			}
 		}, []);
-		useEffect(() => {
-			const rootBlock = getParentBlock(rootBlockClientId, "core/block");
-			if (!rootBlock) {
-				props.setAttributes({ blockID: block.clientId });
-			}
-		}, [block?.clientId]);
+		useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, props.setAttributes);
 
 		function setState(state) {
 			if (state.hasOwnProperty("editable")) {

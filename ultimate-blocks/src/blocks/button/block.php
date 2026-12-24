@@ -421,19 +421,7 @@ function ub_render_button_block($attributes, $_, $block){
 		$classes[] = 'ub-button';
 	}
 
-	$padding = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['padding']) ? $block_attrs['padding'] : array() );
-	$margin  = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['margin']) ? $block_attrs['margin'] : array() );
-
-	$wrapper_padding = array(
-		'padding-top'        => isset($padding['top']) ? $padding['top'] : "",
-		'padding-left'       => isset($padding['left']) ? $padding['left'] : "",
-		'padding-right'      => isset($padding['right']) ? $padding['right'] : "",
-		'padding-bottom'     => isset($padding['bottom']) ? $padding['bottom'] : "",
-		'margin-top'         => !empty($margin['top']) ? $margin['top']  : "",
-		'margin-left'        => !empty($margin['left']) ? $margin['left']  : "",
-		'margin-right'       => !empty($margin['right']) ? $margin['right']  : "",
-		'margin-bottom'      => !empty($margin['bottom']) ? $margin['bottom']  : "",
-	);
+	$wrapper_padding = Ultimate_Blocks\includes\get_spacing_styles( $block_attrs );
 	$styles .= Ultimate_Blocks\includes\generate_css_string($wrapper_padding);
     	$classes[] = 'orientation-button-' . esc_attr($orientation) . '';
 	$classes[] = $isFlexWrap ? 'ub-flex-wrap' : "";

@@ -132,21 +132,15 @@ function ub_render_countdown_block($attributes, $_, $block){
     $unit_color = isset($attributes['unitColor']) ? $attributes['unitColor'] : '';
     $countdown_color = isset($attributes['countdownColor']) ? $attributes['countdownColor'] : '';
 
-    $padding = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['padding']) ? $block_attrs['padding'] : array() );
-    $margin = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['margin']) ? $block_attrs['margin'] : array() );
-
-    $styles = array(
-        "--ub-countdown-unit-color" => $unit_color,
-        "--ub-countdown-digit-color" => $countdown_color,
-        'padding-top'        => isset($padding['top']) ? $padding['top'] : "",
-        'padding-left'       => isset($padding['left']) ? $padding['left'] : "",
-        'padding-right'      => isset($padding['right']) ? $padding['right'] : "",
-        'padding-bottom'     => isset($padding['bottom']) ? $padding['bottom'] : "",
-        'margin-top'         => !empty($margin['top']) ? $margin['top']  : "",
-        'margin-left'        => !empty($margin['left']) ? $margin['left']  : "",
-        'margin-right'       => !empty($margin['right']) ? $margin['right']  : "",
-        'margin-bottom'      => !empty($margin['bottom']) ? $margin['bottom']  : "",
-        'text-align' 		 => isset($attributes['messageAlign']) ? $attributes['messageAlign']  : '',
+    $styles = array_merge(
+        array(
+            "--ub-countdown-unit-color" => $unit_color,
+            "--ub-countdown-digit-color" => $countdown_color,
+        ),
+        Ultimate_Blocks\includes\get_spacing_styles( $block_attrs ),
+        array(
+            'text-align' 		 => isset($attributes['messageAlign']) ? $attributes['messageAlign']  : '',
+        )
     );
 
     $pro_data_attributes = apply_filters(

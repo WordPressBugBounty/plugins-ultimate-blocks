@@ -20,12 +20,6 @@ class Editor_Data_Manager {
 	public $registered_plugin_block_attributes = [];
 
 	/**
-	 * Filter hook name for client priority data.
-	 * @var string
-	 */
-	private $editor_priority_data_filter_hook = 'ub/filter/priority-editor-data';
-
-	/**
 	 * Filter hook name for client data.
 	 * @var string
 	 */
@@ -38,33 +32,12 @@ class Editor_Data_Manager {
 	private $editor_data_object_name = 'ubEditorClientData';
 
 	/**
-	 * Object name of priority data in editor.
-	 * @var string
-	 */
-	private $editor_priority_data_object_name = 'ubPriorityData';
-
-	/**
 	 * Main process that will be called during initialization of manager.
 	 *
 	 * @return void
 	 */
 	protected function init_process() {
 		add_filter( 'register_block_type_args', [ $this, 'block_registered_args' ], 100, 2 );
-	}
-
-	/**
-	 * Add priority data.
-	 *
-	 * This function will add given data to already localized base data for priority scripts.
-	 *
-	 * @param array $data data to be added
-	 *
-	 * @return void
-	 */
-	public function add_priority_data( $data ) {
-		add_filter( $this->editor_priority_data_filter_hook, function ( $priority_data ) use ( $data ) {
-			return array_merge_recursive( $priority_data, $data );
-		} );
 	}
 
 	/**
@@ -89,26 +62,11 @@ class Editor_Data_Manager {
 	 * @return void
 	 */
 	public function attach_editor_data( $base_data, $script_handler ) {
-		// add priority related data to base data too since there might be components that are using it
+		// The registered block attributes, read by the editor's main store.
 		$base_data   = $this->generate_priority_base_data( $base_data );
 		$editor_data = apply_filters( $this->editor_data_filter_hook, $base_data );
 
 		wp_localize_script( $script_handler, $this->editor_data_object_name, $editor_data );
-	}
-
-	/**
-	 * Attach priority data to script.
-	 *
-	 * @param array $base_data base data to start
-	 * @param string $script_handler script handler name which this data will be attached
-	 *
-	 * @return void
-	 */
-	public function attach_priority_data( $base_data, $script_handler ) {
-		$base_data     = $this->generate_priority_base_data( $base_data );
-		$priority_data = apply_filters( $this->editor_priority_data_filter_hook, $base_data );
-
-		wp_localize_script( $script_handler, $this->editor_priority_data_object_name, $priority_data );
 	}
 
 	/**

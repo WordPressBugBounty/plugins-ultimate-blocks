@@ -1,18 +1,20 @@
 /**
- * WordPress Dependencies
+ * Internal Dependencies
  */
-import { isEmpty } from "lodash";
-import { __ } from "@wordpress/i18n";
-import {
-	useBlockEditContext,
-	__experimentalSpacingSizesControl as SpacingSizesControl,
-} from "@wordpress/block-editor";
-import { useSelect, useDispatch } from "@wordpress/data";
-import {
-	BaseControl,
-	__experimentalToolsPanelItem as ToolsPanelItem,
-} from "@wordpress/components";
+import SpacingControl from "./SpacingControl";
+import AttributeToolsPanelItem from "./AttributeToolsPanelItem";
 
+/**
+ * SpacingControl as a row of a ToolsPanel, such as the Dimensions panel.
+ *
+ * @param {Object}  props
+ * @param {string}  props.label                 control label
+ * @param {string}  props.attrKey               attribute of the sides object
+ * @param {boolean} [props.showByDefault=false] show the row before it has a value
+ * @param {number}  [props.minimumCustomValue]  smallest custom value
+ * @param {Array}   [props.sides]               sides of the control
+ * @param {string}  [props.help]                help text under the control
+ */
 function SpacingControlWithToolsPanel({
 	label,
 	attrKey,
@@ -21,55 +23,21 @@ function SpacingControlWithToolsPanel({
 	sides = ["top", "right", "bottom", "left"],
 	help = "",
 }) {
-	const { clientId } = useBlockEditContext();
-
-	const attributes = useSelect((select) =>
-		select("core/block-editor").getBlockAttributes(clientId),
-	);
-	const { updateBlockAttributes } = useDispatch("core/block-editor");
-	const setAttributes = (newAttributes) => {
-		updateBlockAttributes(clientId, newAttributes);
-	};
-	const control = (
-		<SpacingSizesControl
-			minimumCustomValue={minimumCustomValue}
-			allowReset={true}
-			label={label}
-			values={attributes[attrKey]}
-			sides={sides}
-			onChange={(newValue) => {
-				setAttributes({
-					[attrKey]: newValue,
-				});
-			}}
-		/>
-	);
-
 	return (
-		<>
-			<ToolsPanelItem
-				panelId={clientId}
-				isShownByDefault={showByDefault}
-				resetAllFilter={() => {
-					setAttributes({
-						[attrKey]: {},
-					});
-				}}
-				className={"tools-panel-item-spacing"}
+		<AttributeToolsPanelItem
+			attrKey={attrKey}
+			label={label}
+			showByDefault={showByDefault}
+			className="tools-panel-item-spacing"
+		>
+			<SpacingControl
 				label={label}
-				onDeselect={() => setAttributes({ [attrKey]: {} })}
-				hasValue={() => !isEmpty(attributes[attrKey])}
-			>
-				{/* the spacing control has no help of its own, BaseControl prints it the WordPress way */}
-				{help ? (
-					<BaseControl __nextHasNoMarginBottom help={help}>
-						{control}
-					</BaseControl>
-				) : (
-					control
-				)}
-			</ToolsPanelItem>
-		</>
+				attrKey={attrKey}
+				minimumCustomValue={minimumCustomValue}
+				sides={sides}
+				help={help}
+			/>
+		</AttributeToolsPanelItem>
 	);
 }
 

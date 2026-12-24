@@ -8,8 +8,8 @@ import {
 } from "./settings-options";
 import { h1Icon, h2Icon, h3Icon, h4Icon, h5Icon, h6Icon } from "./icons";
 import { CustomToggleGroupControl, SpacingControl } from "../components";
-import { generateStyles, getSpacingCss } from "../utils/styling-helpers";
-import { getParentBlock } from "../../common";
+import { generateStyles, getSpacingStyles } from "../utils/styling-helpers";
+import { useUniqueBlockID } from "../../common";
 import { isNumber } from "lodash";
 import { __ } from "@wordpress/i18n";
 import {
@@ -111,14 +111,7 @@ const AdvancedHeadingEdit = ({
 			}
 		}
 	}, [elementRef]);
-	useEffect(() => {
-		const rootBlock = getParentBlock(rootBlockClientId, "core/block");
-		if (!rootBlock) {
-			setAttributes({ blockID: block.clientId });
-		}
-	}, [block?.clientId]);
-	const paddingObj = getSpacingCss(padding);
-	const marginObj = getSpacingCss(margin);
+	useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, setAttributes);
 
 	// Clean up the content from img and script tags.
 	useEffect(() => {
@@ -133,14 +126,7 @@ const AdvancedHeadingEdit = ({
 
 	const headingIcons = [h1Icon, h2Icon, h3Icon, h4Icon, h5Icon, h6Icon];
 	const styles = {
-		paddingTop: paddingObj?.top,
-		paddingRight: paddingObj?.right,
-		paddingBottom: paddingObj?.bottom,
-		paddingLeft: paddingObj?.left,
-		marginTop: marginObj?.top,
-		marginRight: marginObj?.right,
-		marginBottom: marginObj?.bottom,
-		marginLeft: marginObj?.left,
+		...getSpacingStyles(padding, margin),
 		textAlign: alignment,
 		color: textColor,
 		backgroundColor,
@@ -172,7 +158,7 @@ const AdvancedHeadingEdit = ({
 	return (
 		<div {...useBlockProps()}>
 			<InspectorControls group="settings">
-				<PanelBody title={__("General", "ultimate-blocks")} intialOpen={true}>
+				<PanelBody title={__("Heading", "ultimate-blocks")} initialOpen={true}>
 					{/* CustomToggleGroupControl replaces ButtonGroup, deprecated since WP 6.8 (console: "wp.components.ButtonGroup is deprecated") */}
 					<CustomToggleGroupControl
 						isBlock
@@ -200,7 +186,7 @@ const AdvancedHeadingEdit = ({
 				</PanelBody>
 			</InspectorControls>
 			<InspectorControls group="styles">
-				<PanelBody title={__("Colors", "ultimate-blocks")} initialOpen={true}>
+				<PanelBody title={__("Color", "ultimate-blocks")} initialOpen={true}>
 					<PanelColorSettings
 						title={__("Heading Colors", "ultimate-blocks")}
 						colorSettings={[
@@ -263,7 +249,7 @@ const AdvancedHeadingEdit = ({
 					/>
 				</PanelBody>
 				<PanelBody
-					title={__("Dimension Settings", "ultimate-blocks")}
+					title={__("Dimensions", "ultimate-blocks")}
 					initialOpen={false}
 				>
 					<SpacingControl

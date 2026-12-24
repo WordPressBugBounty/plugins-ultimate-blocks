@@ -125,19 +125,7 @@ function ub_render_content_filter_block($attributes, $content, $block){
 				-1);
 	}, (array)$filterArray);
 
-	$padding = Ultimate_Blocks\includes\get_spacing_css( isset($block_attributes['padding']) ? $block_attributes['padding'] : array() );
-	$margin = Ultimate_Blocks\includes\get_spacing_css( isset($block_attributes['margin']) ? $block_attributes['margin'] : array() );
-
-	$contentFilterWrapperStyles = array(
-		'padding-top'         => isset($padding['top']) ? $padding['top'] : "",
-		'padding-left'        => isset($padding['left']) ? $padding['left'] : "",
-		'padding-right'       => isset($padding['right']) ? $padding['right'] : "",
-		'padding-bottom'      => isset($padding['bottom']) ? $padding['bottom'] : "",
-		'margin-top'         => !empty($margin['top']) ? $margin['top'] . " !important" : "",
-		'margin-left'        => !empty($margin['left']) ? $margin['left'] . " !important" : "",
-		'margin-right'       => !empty($margin['right']) ? $margin['right'] . " !important" : "",
-		'margin-bottom'      => !empty($margin['bottom']) ? $margin['bottom'] . " !important" : "",
-	);
+	$contentFilterWrapperStyles = Ultimate_Blocks\includes\get_spacing_styles( $block_attributes, false, true );
 
 	$classes = array();
     $block_attributes = get_block_wrapper_attributes(

@@ -3,7 +3,7 @@ Contributors: dotcamp, ultimateblocks, imtiazrayhan, istiakrayhan, erdembircan, 
 Tags: blocks, gutenberg blocks, gutenberg, block editor, free
 Requires at least: 5.8
 Tested up to: 7.1
-Stable tag: 3.7.1
+Stable tag: 3.7.2
 Requires PHP: 7.2
 License: GPL3+
 License URI: http://www.gnu.org/licenses/gpl-3.0.txt
@@ -149,6 +149,34 @@ That's it. You're done!
 3. Tabbed Content Block.
 
 == Changelog ==
+
+= 3.7.2 =
+
+* NEW: Accordions Block - Added typography settings for the panel titles and the panel content: font size, font family and appearance.
+* UPDATE: All Blocks - Reorganized the sidebar panels of every block. Panels have clearer names, only the main panel opens by default, colors are in the Color group of the Styles tab, and extension panels come after the block's own panels.
+* UPDATE: Advanced Video Block - The video settings are split into Size, Playback and Thumbnail panels.
+* UPDATE: Styled List Block - Removed the old "Customize font size" control from the Layout panel. Use Font Size in the Typography panel instead. Lists that already use the old size keep it.
+* IMPROVE: Editor - The free editor script is now 1.90 MB instead of 4.84 MB.
+* IMPROVE: Editor - Font Awesome icons are now loaded once and shared by both plugins.
+* IMPROVE: Editor - Older blocks that are no longer in the inserter are now loaded only when the post uses them.
+* IMPROVE: Code - Removed unused code, old admin files and leftover debug messages, so the plugin is lighter and the browser console stays clean.
+* IMPROVE: Code - The free and Pro plugins now share one set of styling controls, spacing helpers and icons, so a fix in one place now applies to every block.
+* FIX: All Blocks - Opening a post no longer marks it as having unsaved changes.
+* FIX: Table of Contents Block - Links to Advanced Heading blocks keep working after the post is edited again.
+* FIX: Table of Contents Block - No longer changes core Heading blocks when the post opens. Missing heading anchors are now added properly.
+* FIX: Counter, Progress Bar and Image Slider Blocks - The right, bottom and left margins were applied to the wrong sides on the frontend.
+* FIX: Divider Block - Padding and margin now show in the editor.
+* FIX: Advanced Video and Table of Contents Blocks - A bottom border now shows at the bottom in the editor, not at the top.
+* FIX: Accordions Block - Fixed a PHP warning for old Accordion blocks that have no block id.
+* FIX: Icon Picker - Fixed a crash and an empty icon list when WordPress runs with SCRIPT_DEBUG on.
+* FIX: Icon Picker - Icons chosen again are now counted, so the most used icons show first.
+* FIX: Editor - Fixed React key warnings when WordPress runs with SCRIPT_DEBUG on.
+* PRO: IMPROVE: Editor - The Pro admin script is now 340 KB instead of 3.27 MB.
+* PRO: IMPROVE: Editor - The Pro blocks script is now 168 KB instead of 1.70 MB.
+* PRO: IMPROVE: Saved Styles - The Saved Styles panel no longer re-renders on every change in the editor.
+* PRO: UPDATE: Timeline Block - Uses the shared icon library of the free plugin.
+* PRO: FIX: Post Grid Block - The chosen taxonomy is no longer reset to the first one when the post opens.
+* PRO: FIX: Editor - Fixed an editor crash when WordPress runs with SCRIPT_DEBUG on.
 
 = 3.7.1 =
 

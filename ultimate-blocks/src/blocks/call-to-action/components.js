@@ -27,8 +27,8 @@ import {
 	ToggleControl,
 	SelectControl,
 } from "@wordpress/components";
-import { getParentBlock } from "../../common";
-import { getSpacingCss } from "../utils/styling-helpers";
+import { useUniqueBlockID } from "../../common";
+import { getSpacingStyles } from "../utils/styling-helpers";
 
 export const blockControls = (props) => {
 	const { editable, attributes, setAttributes } = props;
@@ -41,8 +41,9 @@ export const blockControls = (props) => {
 				<ToolbarGroup>
 					{["left", "center", "right", "justify"]
 						.slice(0, editable === "header" ? 3 : 4)
-						.map((a) => (
+						.map((a, index) => (
 							<ToolbarButton
+								key={index}
 								icon={`editor-${a === "justify" ? a : "align" + a}`}
 								label={__(
 									(a !== "justify" ? "Align " : "") +
@@ -314,17 +315,8 @@ export const editorDisplay = (props) => {
 		ctaBorderColor,
 		ctaBorderSize,
 	} = attributes;
-	const paddingObj = getSpacingCss(padding);
-	const marginObj = getSpacingCss(margin);
 	const callToActionStyles = {
-		paddingTop: paddingObj?.top,
-		paddingRight: paddingObj?.right,
-		paddingBottom: paddingObj?.bottom,
-		paddingLeft: paddingObj?.left,
-		marginTop: marginObj?.top,
-		marginRight: marginObj?.right,
-		marginBottom: marginObj?.bottom,
-		marginLeft: marginObj?.left,
+		...getSpacingStyles(padding, margin),
 		backgroundColor: ctaBackgroundColor,
 		borderWidth: ctaBorderSize + "px",
 		borderColor: ctaBorderColor,
@@ -468,12 +460,7 @@ export function CallToAction(props) {
 			setAttributes({ blockID: block.clientId });
 		}
 	}, []);
-	useEffect(() => {
-		const rootBlock = getParentBlock(rootBlockClientId, "core/block");
-		if (!rootBlock) {
-			setAttributes({ blockID: block.clientId });
-		}
-	}, [block?.clientId]);
+	useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, setAttributes);
 	const [editable, setEditable] = useState("");
 
 	return (

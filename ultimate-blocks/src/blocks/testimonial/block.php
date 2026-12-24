@@ -4,21 +4,14 @@ function ub_render_testimonial_block($attributes, $_, $block){
 	extract($attributes);
 
 	$block_attrs = $block->parsed_block['attrs'];
-	$padding = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['padding']) ? $block_attrs['padding'] : array() );
-	$margin = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['margin']) ? $block_attrs['margin'] : array() );
 	$text_color_important = isset($attributes['textColorImportant']) ? $attributes['textColorImportant'] : false;
 	$background_color_important = isset($attributes['backgroundColorImportant']) ? $attributes['backgroundColorImportant'] : false;
-	$wrapper_Styles = array(
-		'background-color'   => isset($attributes['backgroundColor']) ? $attributes['backgroundColor'] . ($background_color_important ? " !important" : "") : "",
-		'color'              => isset($attributes['textColor']) ? $attributes['textColor'] . ($text_color_important ? " !important" : "") : "inherit",
-		'padding-top'        => isset($padding['top']) ? $padding['top'] : "",
-		'padding-left'       => isset($padding['left']) ? $padding['left'] : "",
-		'padding-right'      => isset($padding['right']) ? $padding['right'] : "",
-		'padding-bottom'     => isset($padding['bottom']) ? $padding['bottom'] : "",
-		'margin-top'         => !empty($margin['top']) ? $margin['top'] : "",
-		'margin-left'        => !empty($margin['left']) ? $margin['left'] : "",
-		'margin-right'       => !empty($margin['right']) ? $margin['right'] : "",
-		'margin-bottom'      => !empty($margin['bottom']) ? $margin['bottom'] : "",
+	$wrapper_Styles = array_merge(
+		array(
+			'background-color'   => isset($attributes['backgroundColor']) ? $attributes['backgroundColor'] . ($background_color_important ? " !important" : "") : "",
+			'color'              => isset($attributes['textColor']) ? $attributes['textColor'] . ($text_color_important ? " !important" : "") : "inherit",
+		),
+		Ultimate_Blocks\includes\get_spacing_styles( $block_attrs )
 	);
 	$testimonial_text = array(
 		'font-size'   => isset($attributes['textSize']) ? $attributes['textSize'] . 'px' : '',

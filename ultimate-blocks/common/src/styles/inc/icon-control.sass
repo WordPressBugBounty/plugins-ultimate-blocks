@@ -36,6 +36,8 @@
   .ultimate-blocks-frequent-icon-listing
     @extend %flex-center-all
     margin: 10px 0
+    width: 100%
+    justify-content: space-between !important
 
     .ultimate-blocks-icon-card
       margin: 0 5px
@@ -48,15 +50,21 @@
           transform: none !important
 
 
-  .ultimate-blocks-icon-search-input
-    @extend %reset-default-input
-    @extend %default-transition
-    background-color: $white
-    border: 1px solid $wp-gray !important
-    font-size: 13px !important
+  .ultimate-blocks-icon-search-wrapper
+    width: 100%
 
-    &:active, &:hover, &:focus
-      border: 1px solid $wp-black !important
+    .ultimate-blocks-icon-search-input
+      @extend %reset-default-input
+      @extend %default-transition
+      background-color: $white
+      border: 1px solid $wp-gray !important
+      font-size: 13px !important
+      width: 100%
+      border-radius: 0
+      padding: 4px 7px
+
+      &:active, &:hover, &:focus
+        border: 1px solid $wp-black !important
 
   .ultimate-blocks-icon-listing
     @extend %border-radius
@@ -73,6 +81,7 @@
     align-items: center
     overflow: auto
     background-color: rgb(239, 239, 239, 0.2)
+    margin-bottom: 20px
 
     .no-icon-listing
       grid-column: span 4

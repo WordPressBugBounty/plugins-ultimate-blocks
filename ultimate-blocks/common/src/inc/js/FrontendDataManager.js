@@ -1,4 +1,4 @@
-import ManagerBase from '@Inc/js/base/ManagerBase';
+import ManagerBase from './base/ManagerBase';
 
 /**
  * Frontend data manager.

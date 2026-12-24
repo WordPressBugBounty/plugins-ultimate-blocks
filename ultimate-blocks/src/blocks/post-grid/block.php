@@ -371,18 +371,7 @@ function ub_render_post_grid_block( $attributes, $content, $block ){
 			"column-gap"	=> !empty($attributes['columnGap']) ? Ultimate_Blocks\includes\spacing_preset_css_var($attributes['columnGap']) : "32px",
 		];
 
-		$padding			= Ultimate_Blocks\includes\get_spacing_css(!empty($attributes['padding']) ? $attributes['padding'] : array() );
-		$margin 			= Ultimate_Blocks\includes\get_spacing_css(!empty($attributes['margin']) ? $attributes['margin'] : array() );
-		$wrapper_spacing_styles = array(
-			'padding-top'   	=> isset($padding['top']) ? $padding['top'] : "",
-			'padding-left'  	=> isset($padding['left']) ? $padding['left'] : "",
-			'padding-right' 	=> isset($padding['right']) ? $padding['right'] : "",
-			'padding-bottom'	=> isset($padding['bottom']) ? $padding['bottom'] : "",
-			'margin-top'    	=> !empty($margin['top']) ? $margin['top'] . " !important" : "",
-			'margin-left'   	=> !empty($margin['left']) ? $margin['left'] . " !important" : "",
-			'margin-right'  	=> !empty($margin['right']) ? $margin['right'] . " !important" : "",
-			'margin-bottom' 	=> !empty($margin['bottom']) ? $margin['bottom'] . " !important" : "",
-		);
+		$wrapper_spacing_styles = Ultimate_Blocks\includes\get_spacing_styles( $attributes, false, true );
         $is_pagination = isset($attributes['pagination']) ? $attributes['pagination'] : false;
 
         $block_content = sprintf(

@@ -7,7 +7,6 @@ import {
 	CustomToggleGroupControl,
 	SpacingControl,
 	ColorSettings,
-	ColorSettingsWithGradient,
 	TextDecorationControl,
 	FontAppearanceControl,
 	LineHeightControl,
@@ -24,7 +23,7 @@ function Inspector(props) {
 	return (
 		<>
 			<InspectorControls>
-				<PanelBody title={__("General", "ultimate-blocks")}>
+				<PanelBody title={__("Counter", "ultimate-blocks")} initialOpen={true}>
 					<TextControl
 						label={__("Starting Number", "ultimate-blocks")}
 						type="number"
@@ -78,8 +77,8 @@ function Inspector(props) {
 					attrKey="labelColor"
 					label={__("Label Color", "ultimate-blocks")}
 				/>
-				<ColorSettingsWithGradient
-					attrBackgroundKey="backgroundColor"
+				<ColorSettings
+					attrKey="backgroundColor"
 					attrGradientKey="backgroundGradient"
 					label={__("Background", "ultimate-blocks")}
 				/>
@@ -136,7 +135,7 @@ function Inspector(props) {
 			</InspectorControls>
 			<InspectorControls group="styles">
 				<PanelBody
-					title={__("Dimension Settings", "ultimate-blocks")}
+					title={__("Dimensions", "ultimate-blocks")}
 					initialOpen={false}
 				>
 					<SpacingControl

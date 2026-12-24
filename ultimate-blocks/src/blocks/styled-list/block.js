@@ -42,7 +42,6 @@ registerBlockType(listMetadata.name, {
 				blocks: ["core/list"],
 				transform: (attributes, innerBlocks) => {
 					if (attributes.ordered) {
-						console.log("cannot be used for ordered lists");
 						return null;
 					} else {
 						const convertSubitems = (subitems) =>

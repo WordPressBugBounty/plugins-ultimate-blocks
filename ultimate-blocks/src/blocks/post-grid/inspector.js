@@ -3,7 +3,6 @@ import { useEffect, useState, useRef } from "react";
 import {
 	BorderControl,
 	ColorSettings,
-	ColorSettingsWithGradient,
 	SpacingControl,
 	SpacingControlWithToolsPanel,
 	TabsPanelControl,
@@ -196,13 +195,13 @@ export default function Inspector(props) {
 				attrKey="linkColor"
 				label={__("Link Color", "ultimate-blocks")}
 			/>
-			<ColorSettingsWithGradient
-				attrBackgroundKey="linkBackgroundColor"
+			<ColorSettings
+				attrKey="linkBackgroundColor"
 				attrGradientKey="linkBackgroundGradient"
 				label={__("Link Background", "ultimate-blocks")}
 			/>
-			<ColorSettingsWithGradient
-				attrBackgroundKey="postBackgroundColor"
+			<ColorSettings
+				attrKey="postBackgroundColor"
 				attrGradientKey="postBackgroundGradient"
 				label={__("Post Background", "ultimate-blocks")}
 			/>
@@ -232,13 +231,13 @@ export default function Inspector(props) {
 				attrKey="linkColorHover"
 				label={__("Link Color", "ultimate-blocks")}
 			/>
-			<ColorSettingsWithGradient
-				attrBackgroundKey="linkBackgroundColorHover"
+			<ColorSettings
+				attrKey="linkBackgroundColorHover"
 				attrGradientKey="linkBackgroundGradientHover"
 				label={__("Link Background", "ultimate-blocks")}
 			/>
-			<ColorSettingsWithGradient
-				attrBackgroundKey="postBackgroundColorHover"
+			<ColorSettings
+				attrKey="postBackgroundColorHover"
 				attrGradientKey="postBackgroundGradientHover"
 				label={__("Post Background", "ultimate-blocks")}
 			/>
@@ -249,7 +248,7 @@ export default function Inspector(props) {
 	return (
 		<>
 			<InspectorControls group="settings">
-				<PanelBody title={__("General", "ultimate-blocks")}>
+				<PanelBody title={__("Layout", "ultimate-blocks")} initialOpen={true}>
 					{Array.isArray(posts) && posts.length > 0 && (
 						<>
 							<SelectControl
@@ -390,7 +389,6 @@ export default function Inspector(props) {
 					{taxonomySettings && taxonomySettings}
 					{proManualSelectionPanel && proManualSelectionPanel}
 				</PanelBody>
-				{paginationPanel && paginationPanel}
 				{Array.isArray(posts) && posts.length > 0 && (
 					<PanelBody
 						title={__("Display", "ultimate-blocks")}
@@ -495,6 +493,8 @@ export default function Inspector(props) {
 						{displayTaxonomyControl && displayTaxonomyControl}
 					</PanelBody>
 				)}
+				{/* Pro panels come after the block's own panels. */}
+				{paginationPanel && paginationPanel}
 			</InspectorControls>
 			<InspectorControls group="color">
 				<TabsPanelControl

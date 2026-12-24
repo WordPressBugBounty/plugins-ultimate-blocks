@@ -152,9 +152,9 @@ function FrequentIconManager(settingName) {
 			);
 
 			if (matchedIcon) {
-				matchedIcon.count = matchedIcon.count
-					? Number.parseInt(matchedIcon.count, 10) + 1
-					: 0;
+				// A missing or zero count still goes up by one.
+				matchedIcon.count =
+					(Number.parseInt(matchedIcon.count, 10) || 0) + 1;
 			} else {
 				cachedList.push(generateFrequentIconObject(iconName, 1));
 			}

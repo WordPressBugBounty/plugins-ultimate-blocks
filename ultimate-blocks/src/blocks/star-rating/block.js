@@ -1,3 +1,4 @@
+import { registerLegacyBlockType } from "../utils/legacy-blocks";
 import { __ } from "@wordpress/i18n";
 import metadata from "./block.json";
 import { registerBlockType, createBlock } from "@wordpress/blocks";
@@ -16,11 +17,11 @@ import { blockControls, inspectorControls, editorDisplay } from "./components";
 import {
 	mergeRichTextArray,
 	upgradeButtonLabel,
-	getParentBlock,
+	useUniqueBlockID,
 } from "../../common";
 import { useState, useEffect } from "react";
 import {
-	getSpacingCss,
+	getSpacingStyles,
 	getSpacingPresetCssVar,
 } from "../utils/styling-helpers";
 
@@ -83,26 +84,12 @@ function StarRating(props) {
 			});
 		}
 	});
-	useEffect(() => {
-		const rootBlock = getParentBlock(rootBlockClientId, "core/block");
-		if (!rootBlock) {
-			setAttributes({ blockID: block.clientId });
-		}
-	}, [block?.clientId]);
+	useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, setAttributes);
 	const blockProps = useBlockProps();
-	const paddingObj = getSpacingCss(padding);
-	const marginObj = getSpacingCss(margin);
 	const blockGap = getSpacingPresetCssVar(gap?.all) ?? "";
 
 	const styles = {
-		paddingTop: paddingObj?.top,
-		paddingRight: paddingObj?.right,
-		paddingBottom: paddingObj?.bottom,
-		paddingLeft: paddingObj?.left,
-		marginTop: marginObj?.top,
-		marginRight: marginObj?.right,
-		marginBottom: marginObj?.bottom,
-		marginLeft: marginObj?.left,
+		...getSpacingStyles(padding, margin),
 		gap: blockGap,
 	};
 	const alignClass =
@@ -121,7 +108,7 @@ function StarRating(props) {
 	);
 }
 
-registerBlockType("ub/star-rating", {
+registerLegacyBlockType("ub/star-rating", {
 	title: __("Star Rating"),
 	icon: BlockIcon,
 	category: "ultimateblocks",

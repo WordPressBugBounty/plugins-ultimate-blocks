@@ -52,6 +52,36 @@ function get_spacing_css( $object ) {
      return $css;
 }
 
+/**
+ * The padding and margin CSS of a block, from its padding and margin
+ * attributes, as an array for generate_css_string().
+ *
+ * A padding side is kept when it is set, a margin side only when it is not
+ * empty, so a margin of "0" is left out.
+ *
+ * @param array $attributes        Block attributes.
+ * @param bool  $padding_important Add !important to the padding.
+ * @param bool  $margin_important  Add !important to the margin.
+ * @return array CSS properties and their values; an unused side is "".
+ */
+function get_spacing_styles( $attributes, $padding_important = false, $margin_important = false ) {
+     $padding = get_spacing_css( isset( $attributes['padding'] ) ? $attributes['padding'] : array() );
+     $margin  = get_spacing_css( isset( $attributes['margin'] ) ? $attributes['margin'] : array() );
+
+     $padding_suffix = $padding_important ? ' !important' : '';
+     $margin_suffix  = $margin_important ? ' !important' : '';
+
+     $styles = array();
+     foreach ( array( 'top', 'left', 'right', 'bottom' ) as $side ) {
+          $styles[ "padding-{$side}" ] = isset( $padding[ $side ] ) ? $padding[ $side ] . $padding_suffix : '';
+     }
+     foreach ( array( 'top', 'left', 'right', 'bottom' ) as $side ) {
+          $styles[ "margin-{$side}" ] = ! empty( $margin[ $side ] ) ? $margin[ $side ] . $margin_suffix : '';
+     }
+
+     return $styles;
+}
+
      /**
       * Check value is undefined
       *

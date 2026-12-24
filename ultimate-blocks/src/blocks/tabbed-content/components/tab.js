@@ -1,3 +1,4 @@
+import { registerLegacyBlockType } from "../../utils/legacy-blocks";
 import icon from "../icons/icon";
 import { useEffect } from "react";
 import metadata from "./block.json";
@@ -8,7 +9,7 @@ const { registerBlockType } = wp.blocks;
 const { InnerBlocks, useBlockProps } = wp.blockEditor || wp.editor;
 const { useSelect } = wp.data;
 
-registerBlockType("ub/tab", {
+registerLegacyBlockType("ub/tab", {
 	title: __("Tab"),
 	parent: __("ub/tabbed-content"),
 	description: __("content of tab"),
@@ -53,11 +54,17 @@ registerBlockType(metadata.name, {
 	...metadata,
 	icon: icon,
 	edit: function TabEdit(props) {
-		const { blockParentId, block } = useSelect(
+		// The frontend builds the panel ids from parentID and the tab title ids
+		// from the Tabbed Content blockID, so parentID follows that blockID.
+		const { parentBlockID, block } = useSelect(
 			(select) => {
-				const { getBlockRootClientId, getBlock } = select("core/block-editor");
+				const { getBlockRootClientId, getBlock, getBlockAttributes } =
+					select("core/block-editor");
+				const parentClientId = getBlockRootClientId(props.clientId);
 				return {
-					blockParentId: getBlockRootClientId(props.clientId),
+					parentBlockID: parentClientId
+						? getBlockAttributes(parentClientId)?.blockID
+						: "",
 					block: getBlock(props.clientId),
 				};
 			},
@@ -71,10 +78,10 @@ registerBlockType(metadata.name, {
 		const rootBlock = getParentBlock(props.clientId, "core/block");
 
 		useEffect(() => {
-			if (!rootBlock && (parentID === "" || parentID !== blockParentId)) {
-				setAttributes({ parentID: blockParentId });
+			if (!rootBlock && parentBlockID && parentID !== parentBlockID) {
+				setAttributes({ parentID: parentBlockID });
 			}
-		}, [parentID, blockParentId]);
+		}, [parentID, parentBlockID]);
 		const hasInnerBlocks = block?.innerBlocks?.length > 0;
 		return (
 			<div {...blockProps}>

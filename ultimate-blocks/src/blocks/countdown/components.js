@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { Fragment, useEffect, useState, useRef } from "react";
 import { usePrevious } from "../../common";
 import Circle from "./CircularCountdown";
 import { DigitDisplay } from "./odometer";
@@ -180,36 +180,36 @@ function Timer(props) {
 	const defaultFormat = (
 		<p>
 			{[
-				<>
+				<Fragment key="week">
 					<span className="ub-countdown-digit">{weeks + " "}</span>
 					<span className="ub-countdown-unit">
 						{__("weeks", "ultimate-blocks") + " "}
 					</span>
-				</>,
-				<>
+				</Fragment>,
+				<Fragment key="day">
 					<span className="ub-countdown-digit">{days + " "}</span>
 					<span className="ub-countdown-unit">
 						{__("days", "ultimate-blocks") + " "}
 					</span>
-				</>,
-				<>
+				</Fragment>,
+				<Fragment key="hour">
 					<span className="ub-countdown-digit">{hours + " "}</span>
 					<span className="ub-countdown-unit">
 						{__("hours", "ultimate-blocks") + " "}
 					</span>
-				</>,
-				<>
+				</Fragment>,
+				<Fragment key="minute">
 					<span className="ub-countdown-digit">{minutes + " "}</span>
 					<span className="ub-countdown-unit">
 						{__("minutes", "ultimate-blocks") + " "}
 					</span>
-				</>,
-				<>
+				</Fragment>,
+				<Fragment key="second">
 					<span className="ub-countdown-digit">{seconds + " "}</span>
 					<span className="ub-countdown-unit">
 						{__("seconds", "ultimate-blocks") + " "}
 					</span>
-				</>,
+				</Fragment>,
 			].slice(
 				timeUnits.indexOf(largestUnit),
 				timeUnits.indexOf(smallestUnit) + 1
@@ -218,19 +218,19 @@ function Timer(props) {
 	);
 
 	const circularFormatValues = [
-		<Circle color={color} size={size} amount={weeks} total={52} />,
-		<Circle color={color} size={size} amount={days} total={7} />,
-		<Circle color={color} size={size} amount={hours} total={24} />,
-		<Circle color={color} size={size} amount={minutes} total={60} />,
-		<Circle color={color} size={size} amount={seconds} total={60} />,
+		<Circle key="week" color={color} size={size} amount={weeks} total={52} />,
+		<Circle key="day" color={color} size={size} amount={days} total={7} />,
+		<Circle key="hour" color={color} size={size} amount={hours} total={24} />,
+		<Circle key="minute" color={color} size={size} amount={minutes} total={60} />,
+		<Circle key="second" color={color} size={size} amount={seconds} total={60} />,
 	].slice(timeUnits.indexOf(largestUnit), timeUnits.indexOf(smallestUnit) + 1);
 
 	const circularFormatLabels = [
-		<p className="ub-countdown-unit">{__("Weeks", "ultimate-blocks")}</p>,
-		<p className="ub-countdown-unit">{__("Days", "ultimate-blocks")}</p>,
-		<p className="ub-countdown-unit">{__("Hours", "ultimate-blocks")}</p>,
-		<p className="ub-countdown-unit">{__("Minutes", "ultimate-blocks")}</p>,
-		<p className="ub-countdown-unit">{__("Seconds", "ultimate-blocks")}</p>,
+		<p key="week" className="ub-countdown-unit">{__("Weeks", "ultimate-blocks")}</p>,
+		<p key="day" className="ub-countdown-unit">{__("Days", "ultimate-blocks")}</p>,
+		<p key="hour" className="ub-countdown-unit">{__("Hours", "ultimate-blocks")}</p>,
+		<p key="minute" className="ub-countdown-unit">{__("Minutes", "ultimate-blocks")}</p>,
+		<p key="second" className="ub-countdown-unit">{__("Seconds", "ultimate-blocks")}</p>,
 	].slice(timeUnits.indexOf(largestUnit), timeUnits.indexOf(smallestUnit) + 1);
 
 	const circularFormat = (
@@ -243,22 +243,20 @@ function Timer(props) {
 		</div>
 	);
 
-	const separator = <span className="ub-countdown-separator">:</span>;
-
 	const odometerLabels = [
-		<span className="ub-countdown-unit">{__("Weeks", "ultimate-blocks")}</span>,
-		<span className="ub-countdown-unit">{__("Days", "ultimate-blocks")}</span>,
-		<span className="ub-countdown-unit">{__("Hours", "ultimate-blocks")}</span>,
-		<span className="ub-countdown-unit">
+		<span key="week" className="ub-countdown-unit">{__("Weeks", "ultimate-blocks")}</span>,
+		<span key="day" className="ub-countdown-unit">{__("Days", "ultimate-blocks")}</span>,
+		<span key="hour" className="ub-countdown-unit">{__("Hours", "ultimate-blocks")}</span>,
+		<span key="minute" className="ub-countdown-unit">
 			{__("Minutes", "ultimate-blocks")}
 		</span>,
-		<span className="ub-countdown-unit">
+		<span key="second" className="ub-countdown-unit">
 			{__("Seconds", "ultimate-blocks")}
 		</span>,
 	].slice(timeUnits.indexOf(largestUnit), timeUnits.indexOf(smallestUnit) + 1);
 
 	const odometerValues = [
-		<DigitDisplay
+		<DigitDisplay key="week"
 			value={weeks}
 			numberChange={numberChange[0]}
 			stopAnimation={() => {
@@ -270,7 +268,7 @@ function Timer(props) {
 				setNumberChange(["none", ...numberChange.slice(1)]);
 			}}
 		/>,
-		<DigitDisplay
+		<DigitDisplay key="day"
 			value={days}
 			maxDisplay={largestUnit === "week" ? 6 : 0}
 			numberChange={numberChange[1]}
@@ -283,7 +281,7 @@ function Timer(props) {
 				setNumberChange([numberChange[0], "none", ...numberChange.slice(2)]);
 			}}
 		/>,
-		<DigitDisplay
+		<DigitDisplay key="hour"
 			value={hours}
 			maxDisplay={largestUnit === "hour" ? 0 : 23}
 			numberChange={numberChange[2]}
@@ -304,7 +302,7 @@ function Timer(props) {
 				]);
 			}}
 		/>,
-		<DigitDisplay
+		<DigitDisplay key="minute"
 			value={minutes}
 			maxDisplay={59}
 			numberChange={numberChange[3]}
@@ -317,7 +315,7 @@ function Timer(props) {
 				setNumberChange([...numberChange.slice(0, 3), "none", numberChange[4]]);
 			}}
 		/>,
-		<DigitDisplay
+		<DigitDisplay key="second"
 			value={seconds}
 			maxDisplay={59}
 			numberChange={numberChange[4]}
@@ -339,12 +337,19 @@ function Timer(props) {
 				gridTemplateColumns: Array(diff).fill("1fr").join(" auto "),
 			}}
 		>
-			{odometerLabels
-				.map((e, i) => (i < odometerLabels.length - 1 ? [e, <span />] : [e]))
-				.reduce((a, b) => a.concat(b))}
-			{odometerValues
-				.map((e, i) => (i < odometerValues.length - 1 ? [e, separator] : [e]))
-				.reduce((a, b) => a.concat(b))}
+			{odometerLabels.flatMap((e, i) =>
+				i < odometerLabels.length - 1 ? [e, <span key={`gap-${i}`} />] : [e],
+			)}
+			{odometerValues.flatMap((e, i) =>
+				i < odometerValues.length - 1
+					? [
+							e,
+							<span key={`separator-${i}`} className="ub-countdown-separator">
+								:
+							</span>,
+						]
+					: [e],
+			)}
 		</div>
 	);
 

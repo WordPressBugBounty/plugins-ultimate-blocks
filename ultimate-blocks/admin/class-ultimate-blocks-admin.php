@@ -197,10 +197,15 @@ class Ultimate_Blocks_Admin {
 				'lodash',
 				// the Icon block imports its icon packs from this script
 				'ultimate-blocks-icon-library',
+				// the Font Awesome packs, imported by several blocks
+				'ultimate-blocks-font-awesome',
 			),
 			$this->version,
 			true
 		);
+		// The settings page needs none of the legacy block types (they only open
+		// very old posts), and each one logs a deprecation warning when registered.
+		wp_add_inline_script( $this->plugin_name . '_registered_blocks', 'window.ubLegacyBlocks = [];', 'before' );
 
 		// ub/action/settings_menu_block_registry action hook.
 		do_action( 'ub/action/settings_menu_block_registry' );
@@ -382,64 +387,11 @@ class Ultimate_Blocks_Admin {
 			);
 		}
 
-		$uploadDir         = dirname( dirname( dirname( __DIR__ ) ) ) . '/uploads';
-		$canMakeCustomFile = is_writable( $uploadDir );
-
 		$saved_blocks = get_option( 'ultimate_blocks', false );
 		if ( $saved_blocks ) {
-
-			if ( $canMakeCustomFile ) {
-				if ( ! file_exists( $uploadDir . '/ultimate-blocks' ) ) {
-					mkdir( $uploadDir . '/ultimate-blocks' );
-				}
-				$frontStyleFile = fopen( $uploadDir . '/ultimate-blocks/blocks.style.build.css', 'w' );
-				$adminStyleFile = fopen( $uploadDir . '/ultimate-blocks/blocks.editor.build.css', 'w' );
-				$blockDir       = dirname( __DIR__ ) . '/src/blocks/';
-			}
-
 			foreach ( $saved_blocks as $key => $block ) {
 				if ( $block['name'] === $block_name ) {
 					$saved_blocks[ $key ]['active'] = ( $enable === 'true' );
-				}
-
-				if ( $canMakeCustomFile ) {
-					$blockDirName       = strtolower(
-						str_replace(
-							' ',
-							'-',
-							trim( preg_replace( '/\(.+\)/', '', $saved_blocks[ $key ]['label'] ) )
-						)
-					);
-					$frontStyleLocation = $blockDir . $blockDirName . '/style.css';
-					$adminStyleLocation = $blockDir . $blockDirName . '/editor.css';
-
-					if ( file_exists( $frontStyleLocation ) && $saved_blocks[ $key ]['active'] ) { // also detect if block is enabled
-						if ( $block['name'] == 'ub/click-to-tweet' ) {
-							fwrite(
-								$frontStyleFile,
-								str_replace(
-									'src/blocks/click-to-tweet/icons',
-									'ultimate-blocks',
-									file_get_contents( $frontStyleLocation )
-								)
-							);
-						} else {
-							fwrite( $frontStyleFile, file_get_contents( $frontStyleLocation ) );
-						}
-					}
-					if ( file_exists( $adminStyleLocation ) && $saved_blocks[ $key ]['active'] ) {
-						fwrite( $adminStyleFile, file_get_contents( $adminStyleLocation ) );
-					}
-
-					if ( $block['name'] === 'ub/styled-box' && $saved_blocks[ $key ]['active'] ) {
-						// add css for blocks phased out by styled box
-						fwrite( $frontStyleFile, file_get_contents( $blockDir . 'feature-box' . '/style.css' ) );
-						fwrite( $frontStyleFile, file_get_contents( $blockDir . 'notification-box' . '/style.css' ) );
-						fwrite( $frontStyleFile, file_get_contents( $blockDir . 'number-box' . '/style.css' ) );
-
-						fwrite( $adminStyleFile, file_get_contents( $blockDir . 'feature-box' . '/editor.css' ) );
-						fwrite( $adminStyleFile, file_get_contents( $blockDir . 'number-box' . '/editor.css' ) );
-					}
 				}
 			}
 

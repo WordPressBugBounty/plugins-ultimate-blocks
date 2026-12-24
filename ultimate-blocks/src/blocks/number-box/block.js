@@ -1,3 +1,4 @@
+import { registerLegacyBlockType } from "../utils/legacy-blocks";
 /**
  * BLOCK: number-box
  *
@@ -44,7 +45,7 @@ import { useBlockProps } from "@wordpress/block-editor";
  * @return {?WPBlock}          The block, if it has been successfully
  *                             registered; otherwise `undefined`.
  */
-registerBlockType("ub/number-box", {
+registerLegacyBlockType("ub/number-box", {
 	title: __("Number Box"),
 	icon: icon,
 	category: "ultimateblocks",
@@ -313,22 +314,24 @@ registerBlockType(metadata.name, {
 			props.setAttributes({ blockID: block.clientId });
 		}
 
-		return [
-			isSelected && blockControls({ ...props, editable }),
+		return (
+			<>
+				{isSelected && blockControls({ ...props, editable })}
 
-			isSelected && inspectorControls(props),
+				{isSelected && inspectorControls(props)}
 
-			<div {...blockProps} className={props.className}>
-				<button
-					onClick={() =>
-						replaceBlock(block.clientId, upgradeToStyledBox(attributes))
-					}
-				>
-					{upgradeButtonLabel}
-				</button>
-				{editorDisplay({ ...props, setEditable })}
-			</div>,
-		];
+				<div {...blockProps} className={props.className}>
+					<button
+						onClick={() =>
+							replaceBlock(block.clientId, upgradeToStyledBox(attributes))
+						}
+					>
+						{upgradeButtonLabel}
+					</button>
+					{editorDisplay({ ...props, setEditable })}
+				</div>
+			</>
+		);
 	},
 	save: () => null,
 });

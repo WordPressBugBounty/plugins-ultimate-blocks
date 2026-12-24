@@ -10,7 +10,6 @@ import { InspectorControls } from "@wordpress/block-editor";
 import {
 	BorderControl,
 	ColorSettings,
-	ColorSettingsWithGradient,
 	SpacingControl,
 	TabsPanelControl,
 } from "../components";
@@ -31,8 +30,8 @@ function CustomInspectorControls(props) {
 		<>
 			<ColorSettings attrKey="iconColor" label={__("Icon Color")} />
 			{!isStyleCircleOutline && !isStyleSquareOutline && (
-				<ColorSettingsWithGradient
-					attrBackgroundKey="iconBackground"
+				<ColorSettings
+					attrKey="iconBackground"
 					attrGradientKey="iconGradientBackground"
 					label={__("Icon Background")}
 				/>
@@ -43,8 +42,8 @@ function CustomInspectorControls(props) {
 		<>
 			<ColorSettings attrKey="iconHoverColor" label={__("Icon Color")} />
 			{!isStyleCircleOutline && !isStyleSquareOutline && (
-				<ColorSettingsWithGradient
-					attrBackgroundKey="iconHoverBackground"
+				<ColorSettings
+					attrKey="iconHoverBackground"
 					attrGradientKey="iconHoverGradientBackground"
 					label={__("Icon Background")}
 				/>
@@ -54,7 +53,7 @@ function CustomInspectorControls(props) {
 	return (
 		<>
 			<InspectorControls>
-				<PanelBody>
+				<PanelBody title={__("Icon", "ultimate-blocks")} initialOpen={true}>
 					{/* replaces wp.blockEditor.HeightControl, deprecated since WP 7.0 and removed in 7.2 (console: "wp.blockEditor.HeightControl is deprecated") */}
 					<SpacingControl
 						label={__("Icon Size", "ultimate-blocks")}
@@ -101,7 +100,7 @@ function CustomInspectorControls(props) {
 			</InspectorControls>
 			<InspectorControls group="styles">
 				<PanelBody
-					title={__("Dimension Settings", "ultimate-blocks")}
+					title={__("Dimensions", "ultimate-blocks")}
 					initialOpen={false}
 				>
 					<SpacingControl

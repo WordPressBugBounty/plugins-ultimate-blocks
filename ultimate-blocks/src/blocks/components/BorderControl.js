@@ -86,6 +86,7 @@ function BorderControl({
 					}}
 				>
 					<BaseControl
+						__nextHasNoMarginBottom
 						label={borderRadiusLabel}
 						className="ub-show-custom-label"
 					>

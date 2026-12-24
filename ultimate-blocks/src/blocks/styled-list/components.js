@@ -1,6 +1,5 @@
 import { __ } from "@wordpress/i18n";
 import { isEmpty } from "lodash";
-import { loadPromise, models } from "@wordpress/api";
 import { createBlock } from "@wordpress/blocks";
 import { select, useSelect, useDispatch } from "@wordpress/data";
 import { store as editorStore } from "@wordpress/editor";
@@ -17,11 +16,8 @@ import {
 	JustifyContentControl,
 } from "@wordpress/block-editor";
 import {
-	Button,
-	Dropdown,
 	PanelBody,
 	RangeControl,
-	ToggleControl,
 	ToolbarGroup,
 	ToolbarButton,
 	RadioControl,
@@ -32,16 +28,10 @@ import classnames from "classnames";
 import { IconControl } from "$Library/ub-common/Components";
 import { DeviceControlSwitcher } from "../components";
 
-import {
-	dashesToCamelcase,
-	splitArrayIntoChunks,
-	splitArray,
-	getParentBlock,
-} from "../../common";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { dashesToCamelcase, getParentBlock, useUniqueBlockID } from "../../common";
 import { fas } from "@fortawesome/free-solid-svg-icons";
 import { fab } from "@fortawesome/free-brands-svg-icons";
-import { useState, useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { library } from "@fortawesome/fontawesome-svg-core";
 import { ColorSettings, SpacingControl } from "../components";
 import {
@@ -53,12 +43,12 @@ import {
 	TextDecorationControl,
 	TextTransformControl,
 } from "../components";
-import { generateStyles, getSpacingCss } from "../utils/styling-helpers";
+import { generateStyles, getSpacingStyles } from "../utils/styling-helpers";
 import { isValidSVG } from "./utils";
 
 library.add(fas, fab);
 
-const allIcons = Object.assign(fas, fab);
+const allIcons = { ...fas, ...fab };
 
 function convertOldStyledList(list) {
 	let openingLiLocs = [...list.matchAll(/<li>/g)].map((l) => l.index);
@@ -135,14 +125,6 @@ function convertOldStyledList(list) {
 }
 
 function EditorComponent(props) {
-	const [iconChoices, setIconChoices] = useState([]);
-	const [availableIcons, setAvailableIcons] = useState([]);
-	const [iconSearchTerm, setIconSearchTerm] = useState("");
-	const [iconSearchResultsPage, setIconSearchResultsPage] = useState(0);
-	const [recentSelection, setRecentSelection] = useState("");
-	const [selectionTime, setSelectionTime] = useState(0);
-	const [setFontSize, toggleSetFontSize] = useState(false);
-	const [hasApiAccess, setHasApiAccess] = useState(false);
 	const {
 		block,
 		getBlock,
@@ -233,14 +215,6 @@ function EditorComponent(props) {
 		}),
 	});
 	useEffect(() => {
-		setAvailableIcons(
-			Object.keys(allIcons)
-				.sort()
-				.map((name) => allIcons[name]),
-		);
-
-		loadIconList();
-
 		if (blockID === "") {
 			setAttributes({ blockID: block.clientId });
 		}
@@ -282,12 +256,7 @@ function EditorComponent(props) {
 			setAttributes({ list: "" });
 		}
 	}, []);
-	useEffect(() => {
-		const rootBlock = getParentBlock(rootBlockClientId, "core/block");
-		if (!rootBlock) {
-			setAttributes({ blockID: block.clientId });
-		}
-	}, [block?.clientId]);
+	useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, setAttributes);
 
 	const styleClipboard = createStyleClipboard("ub_styled_list_copied_style", [
 		"selectedIcon",
@@ -312,127 +281,6 @@ function EditorComponent(props) {
 		"listTextTransform",
 	]);
 
-	function loadIconList() {
-		const iconList = Object.keys(allIcons).sort();
-
-		//promise not being loaded
-		loadPromise.then(() => {
-			const settings = new models.Settings();
-
-			settings.fetch().then((response) => {
-				let frequentIcons = [];
-
-				if (response.ub_icon_choices !== "") {
-					const currentTime = ~~(Date.now() / 1000);
-
-					//trim old entries from frequenticons that are older than two weeks
-					frequentIcons = JSON.parse(response.ub_icon_choices)
-						.map((f) => ({
-							name: f.name,
-							selectionTime: f.selectionTime.filter(
-								(t) => t >= currentTime - 1209600,
-							),
-						}))
-						.filter((f) => f.selectionTime.length); //then remove entries with empty selectionTime arrays
-				}
-				if (frequentIcons.length) {
-					setIconChoices(frequentIcons);
-
-					//check if anything from ub_icon_choices has been trimmed in frequentIcons
-					if (JSON.stringify(frequentIcons) !== response.ub_icon_choices) {
-						const newIconArray = new models.Settings({
-							ub_icon_choices: JSON.stringify(frequentIcons),
-						});
-						newIconArray.save();
-					}
-
-					let icons = [];
-					let otherIcons = [];
-
-					[icons, otherIcons] = splitArray(
-						iconList.map((name) => allIcons[name]),
-						(icon) => frequentIcons.map((i) => i.name).includes(icon.iconName),
-					);
-
-					const frequentIconNames = frequentIcons.map((i) => i.name);
-
-					icons.sort(
-						(a, b) =>
-							frequentIconNames.indexOf(a.iconName) -
-							frequentIconNames.indexOf(b.iconName),
-					);
-
-					setAvailableIcons([...icons, ...otherIcons]);
-				}
-				setHasApiAccess(true);
-			});
-		});
-	}
-
-	function updateIconList() {
-		const prevIconMatch = iconChoices
-			.map((i) => i.name)
-			.indexOf(recentSelection);
-
-		let iconPrefs = [];
-
-		if (prevIconMatch > -1) {
-			let match = Object.assign({}, iconChoices[prevIconMatch]);
-
-			match.selectionTime = [selectionTime, ...match.selectionTime];
-
-			iconPrefs = [
-				match, //move matching element to head of array
-				...iconChoices.slice(0, prevIconMatch),
-				...iconChoices.slice(prevIconMatch + 1),
-			];
-		} else {
-			iconPrefs = [
-				{
-					name: recentSelection,
-					selectionTime: [selectionTime],
-				}, //add newest pick to head of array
-				...iconChoices,
-			];
-		}
-
-		//rearrange the icons
-
-		let icons = []; //most recent selection should always be first element of array
-		let otherIcons = [];
-		[icons, otherIcons] = splitArray(availableIcons, (icon) =>
-			iconPrefs.map((i) => i.name).includes(icon.iconName),
-		);
-
-		const iconPrefsName = iconPrefs.map((i) => i.name);
-
-		icons.sort(
-			(a, b) =>
-				iconPrefsName.indexOf(a.iconName) - iconPrefsName.indexOf(b.iconName),
-		);
-
-		setRecentSelection("");
-		setSelectionTime(0);
-		setIconChoices(iconPrefs);
-		setAvailableIcons([...icons, ...otherIcons]);
-
-		const newIconArray = new models.Settings({
-			ub_icon_choices: JSON.stringify(iconPrefs),
-		});
-
-		newIconArray.save();
-	}
-
-	useEffect(() => {
-		if (hasApiAccess) {
-			if (isSelected) {
-				loadIconList();
-			} else {
-				updateIconList();
-			}
-		}
-	}, [isSelected]);
-
 	const listItemBlocks = getClientIdsOfDescendants([block.clientId]).filter(
 		(ID) =>
 			getBlock(ID).name === "ub/styled-list-item" ||
@@ -443,11 +291,6 @@ function EditorComponent(props) {
 		updateBlockAttributes(listItemBlocks, newAttributes);
 	}
 
-	const iconListPage = splitArrayIntoChunks(
-		availableIcons.filter((i) => i.iconName.includes(iconSearchTerm)),
-		24,
-	);
-
 	const isRootOfList =
 		getBlockParentsByBlockName(block.clientId, [
 			"ub/styled-list",
@@ -457,22 +300,13 @@ function EditorComponent(props) {
 	if (isRootList !== isRootOfList) {
 		setAttributes({ isRootList: isRootOfList });
 	}
-	const paddingObj = getSpacingCss(padding);
-	const marginObj = getSpacingCss(margin);
 
 	const listFontStyle = listFontAppearance?.fontStyle || "";
 	const listFontWeight = listFontAppearance?.fontWeight || "";
 
 	const styles = {
 		backgroundColor: backgroundColor,
-		paddingTop: paddingObj?.top,
-		paddingRight: paddingObj?.right,
-		paddingBottom: paddingObj?.bottom,
-		paddingLeft: paddingObj?.left,
-		marginTop: marginObj?.top,
-		marginRight: marginObj?.right,
-		marginBottom: marginObj?.bottom,
-		marginLeft: marginObj?.left,
+		...getSpacingStyles(padding, margin),
 		fontFamily: listFontFamily || undefined,
 		fontSize: listFontSize || undefined,
 		fontStyle: listFontStyle || undefined,
@@ -565,120 +399,21 @@ function EditorComponent(props) {
 									)}
 								</>
 							) : (
-								<div
-									style={{
-										display: "grid",
-										gridTemplateColumns: "5fr 1fr",
+								<IconControl
+									selectedIcon={selectedIcon}
+									label={__("Icon", "ultimate-blocks")}
+									onIconSelect={(newIcon) => {
+										const icon = newIcon || "";
+										// The picker also reports the current icon when it
+										// mounts. Only a real change may reach the items, or
+										// selecting the list would overwrite their own icons.
+										if (icon === (selectedIcon || "")) {
+											return;
+										}
+										setAttributes({ selectedIcon: icon });
+										setAttributesToAllItems({ selectedIcon: icon });
 									}}
-								>
-									<p>{__("Selected icon")}</p>
-
-									{/* popoverProps.placement replaces the position prop of Dropdown, deprecated since WP 6.2 (console: "`position` prop in wp.components.Dropdown is deprecated"); "bottom right" is "bottom-start" */}
-									<Dropdown
-										popoverProps={{ placement: "bottom-start" }}
-										renderToggle={({ isOpen, onToggle }) => (
-											<Button
-												label={__("Select icon for list")}
-												onClick={onToggle}
-												aria-expanded={isOpen}
-											>
-												<svg
-													xmlns="http://www.w3.org/2000/svg"
-													height="30"
-													width="30"
-													viewBox={`0, 0, ${
-														allIcons[`fa${dashesToCamelcase(selectedIcon)}`]
-															.icon[0]
-													},  ${
-														allIcons[`fa${dashesToCamelcase(selectedIcon)}`]
-															.icon[1]
-													}`}
-												>
-													<path
-														fill={iconColor}
-														d={
-															allIcons[`fa${dashesToCamelcase(selectedIcon)}`]
-																.icon[4]
-														}
-													/>
-												</svg>
-											</Button>
-										)}
-										renderContent={() => (
-											<div>
-												<input
-													type="text"
-													value={iconSearchTerm}
-													onChange={(e) => {
-														setIconSearchTerm(e.target.value);
-														setIconSearchResultsPage(0);
-													}}
-												/>
-												<br />
-												{iconListPage.length > 0 && (
-													<div>
-														<button
-															onClick={() => {
-																if (iconSearchResultsPage > 0) {
-																	setIconSearchResultsPage(
-																		iconSearchResultsPage - 1,
-																	);
-																}
-															}}
-														>
-															&lt;
-														</button>
-														<span>
-															{iconSearchResultsPage + 1}/{iconListPage.length}
-														</span>
-														<button
-															onClick={() => {
-																if (
-																	iconSearchResultsPage <
-																	iconListPage.length - 1
-																) {
-																	setIconSearchResultsPage(
-																		iconSearchResultsPage + 1,
-																	);
-																}
-															}}
-														>
-															&gt;
-														</button>
-													</div>
-												)}
-
-												{iconListPage.length > 0 &&
-													iconListPage[iconSearchResultsPage].map((i) => (
-														<Button
-															className="ub-styled-list-available-icon"
-															icon={<FontAwesomeIcon icon={i} size="lg" />}
-															label={i.iconName}
-															onClick={() => {
-																if (selectedIcon !== i.iconName) {
-																	setRecentSelection(i.iconName);
-																	setSelectionTime(~~(Date.now() / 1000));
-
-																	setAttributes({
-																		selectedIcon: i.iconName,
-																	});
-
-																	setAttributesToAllItems({
-																		selectedIcon: i.iconName,
-																	});
-																}
-															}}
-														/>
-													))}
-											</div>
-										)}
-										onToggle={(isOpen) => {
-											if (!isOpen && recentSelection && hasApiAccess) {
-												updateIconList();
-											}
-										}}
-									/>
-								</div>
+								/>
 							)}
 
 							<p>{__("Icon size")}</p>
@@ -693,7 +428,7 @@ function EditorComponent(props) {
 							/>
 						</PanelBody>
 
-						<PanelBody title={__("Additional")} initialOpen={true}>
+						<PanelBody title={__("Layout", "ultimate-blocks")} initialOpen={false}>
 							<DeviceControlSwitcher label={__("Columns")} />
 							{deviceType === "Desktop" && (
 								<RangeControl
@@ -731,41 +466,6 @@ function EditorComponent(props) {
 								min={0}
 								max={50}
 							/>
-							<ToggleControl
-								label={__("Customize font size")}
-								checked={setFontSize}
-								onChange={() => {
-									if (setFontSize) {
-										setAttributes({ fontSize: 0 });
-
-										//change font sizevalue of all list items to zero
-										updateBlockAttributes(listItemBlocks, {
-											fontSize: 0,
-										});
-									} else {
-										setAttributes({ fontSize: 10 });
-										//send signal to first child block to begin measuring
-										updateBlockAttributes(block.innerBlocks[0].clientId, {
-											fontSize: -1,
-										});
-									}
-									toggleSetFontSize(!setFontSize);
-								}}
-							/>
-							{setFontSize && (
-								<>
-									<p>{__("Font size (pixels)")}</p>
-									<RangeControl
-										value={fontSize}
-										onChange={(fontSize) => {
-											setAttributes({ fontSize });
-											updateBlockAttributes(listItemBlocks, { fontSize });
-										}}
-										min={10}
-										max={50}
-									/>
-								</>
-							)}
 						</PanelBody>
 					</InspectorControls>
 					<InspectorControls group="color">
@@ -787,7 +487,7 @@ function EditorComponent(props) {
 					</InspectorControls>
 					<InspectorControls group="styles">
 						<PanelBody
-							title={__("Dimension Settings", "ultimate-blocks")}
+							title={__("Dimensions", "ultimate-blocks")}
 							initialOpen={false}
 						>
 							<SpacingControl
@@ -989,19 +689,9 @@ export function StyledListItem(props) {
 			rootBlockClientId,
 		};
 	});
-	const [useFontSize, toggleUseFontSize] = useState(false);
-	const paddingObj = getSpacingCss(padding);
-	const marginObj = getSpacingCss(margin);
 
 	const styles = {
-		paddingTop: paddingObj?.top,
-		paddingRight: paddingObj?.right,
-		paddingBottom: paddingObj?.bottom,
-		paddingLeft: paddingObj?.left,
-		marginTop: marginObj?.top,
-		marginRight: marginObj?.right,
-		marginBottom: marginObj?.bottom,
-		marginLeft: marginObj?.left,
+		...getSpacingStyles(padding, margin),
 	};
 	const listRoot = getBlock(listRootClientId);
 	const rootSelectedIcon = listRoot?.attributes?.selectedIcon ?? "check";
@@ -1044,23 +734,7 @@ export function StyledListItem(props) {
 	//Enter splits an item through "splitting" in block.json, and the new item copies
 	//every attribute but the text, blockID too; two items with one blockID share their
 	//styles, so the copy takes an id of its own
-	useEffect(() => {
-		if (!blockID || getParentBlock(rootBlockClientId, "core/block")) {
-			return;
-		}
-		const editor = select("core/block-editor");
-		const hasTwin = editor
-			.getClientIdsWithDescendants()
-			.some(
-				(id) =>
-					id !== block.clientId &&
-					editor.getBlockName(id) === "ub/styled-list-item" &&
-					editor.getBlockAttributes(id)?.blockID === blockID,
-			);
-		if (hasTwin) {
-			setAttributes({ blockID: block.clientId });
-		}
-	}, [block?.clientId]);
+	useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, setAttributes);
 
 	const styleClipboard = createStyleClipboard(
 		"ub_styled_list_item_copied_style",
@@ -1153,40 +827,15 @@ export function StyledListItem(props) {
 						}, 20);
 					}
 				}
-			} else {
-				console.log("last item. nothing else to do here");
 			}
 
 			if (getBlock(listRootClientId).innerBlocks.length === 0) {
 				//fresh value needed, do not substitute with listRoot
 				removeBlock(listRootClientId);
 			}
-		} else {
-			console.log("first item of outermost list. special handling needed");
 		}
 	}
 
-	const parents = getBlockParentsByBlockName(block.clientId, [
-		"ub/styled-list",
-	]);
-
-	const listItemRef = useRef(null); //relocate
-
-	useEffect(() => {
-		if (fontSize === -1) {
-			const listItemBlocks = getClientIdsOfDescendants([parents[0]]).filter(
-				(ID) => getBlock(ID).name === "ub/styled-list-item",
-			);
-
-			updateBlockAttributes([parents[0], ...listItemBlocks], {
-				fontSize: parseInt(
-					getComputedStyle(listItemRef.current).fontSize.slice(0, -2),
-				),
-			});
-		} else {
-			toggleUseFontSize(fontSize > 0);
-		}
-	}, [fontSize]);
 	const rootIcon = listRoot?.attributes?.selectedIcon;
 	return (
 		<div {...blockProps}>
@@ -1289,7 +938,7 @@ export function StyledListItem(props) {
 			</InspectorControls>
 			<InspectorControls group="styles">
 				<PanelBody
-					title={__("Dimension Settings", "ultimate-blocks")}
+					title={__("Dimensions", "ultimate-blocks")}
 					initialOpen={false}
 				>
 					<SpacingControl
@@ -1406,7 +1055,9 @@ export function StyledListItem(props) {
 			<li
 				className="ub_styled_list_item"
 				style={{
-					...(useFontSize ? { fontSize: `${fontSize}px` } : {}),
+					// Old lists may still carry the pixel size of the removed
+					// "Customize font size" control; the frontend keeps it too.
+					...(fontSize > 0 ? { fontSize: `${fontSize}px` } : {}),
 					...(itemTextColor ? { color: itemTextColor } : {}),
 					...(itemBackgroundColor
 						? { backgroundColor: itemBackgroundColor }
@@ -1420,9 +1071,6 @@ export function StyledListItem(props) {
 					...(itemTextDecoration ? { textDecoration: itemTextDecoration } : {}),
 					...(itemTextTransform ? { textTransform: itemTextTransform } : {}),
 				}}
-				ref={
-					currentBlockIndex === 0 && parents.length === 1 ? listItemRef : null
-				}
 				id={`ub-styled-list-item-${blockID}`}
 			>
 				<div className="ub_list_item_content">

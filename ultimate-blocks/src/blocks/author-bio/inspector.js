@@ -14,9 +14,8 @@ import {
 } from "@wordpress/components";
 import {
 	BorderControl,
-	BorderRadiusControl,
+	BorderRadiusControlWithToolsPanel,
 	ColorSettings,
-	ColorSettingsWithGradient,
 	CustomFontSizePicker,
 	CustomToggleGroupControl,
 	FontAppearanceControl,
@@ -139,7 +138,7 @@ export default function Inspector({ attributes, setAttributes }) {
 					</div>
 				</PanelBody>
 				{isCustom && (
-					<PanelBody title={__("Social Links", "ultimate-blocks")} initialOpen={false}>
+					<PanelBody title={__("Social links", "ultimate-blocks")} initialOpen={false}>
 						<div className="ub-author-bio-controls">
 							{networks.map(({ key, label }) => (
 								<TextControl
@@ -341,8 +340,8 @@ export default function Inspector({ attributes, setAttributes }) {
 				</PanelBody>
 			</InspectorControls>
 			<InspectorControls group="color">
-				<ColorSettingsWithGradient
-					attrBackgroundKey="backgroundColor"
+				<ColorSettings
+					attrKey="backgroundColor"
 					attrGradientKey="backgroundGradient"
 					label={__("Background", "ultimate-blocks")}
 				/>
@@ -383,8 +382,8 @@ export default function Inspector({ attributes, setAttributes }) {
 													attrKey="buttonTextColor"
 													label={__("Button text", "ultimate-blocks")}
 												/>
-												<ColorSettingsWithGradient
-													attrBackgroundKey="buttonBackgroundColor"
+												<ColorSettings
+													attrKey="buttonBackgroundColor"
 													attrGradientKey="buttonBackgroundGradient"
 													label={__("Button background", "ultimate-blocks")}
 												/>
@@ -410,8 +409,8 @@ export default function Inspector({ attributes, setAttributes }) {
 													attrKey="buttonHoverTextColor"
 													label={__("Button text", "ultimate-blocks")}
 												/>
-												<ColorSettingsWithGradient
-													attrBackgroundKey="buttonHoverBackgroundColor"
+												<ColorSettings
+													attrKey="buttonHoverBackgroundColor"
 													attrGradientKey="buttonHoverBackgroundGradient"
 													label={__("Button background", "ultimate-blocks")}
 												/>
@@ -493,7 +492,7 @@ export default function Inspector({ attributes, setAttributes }) {
 					borderRadiusLabel={__("Border Radius", "ultimate-blocks")}
 				/>
 				{showPostsLink && (
-					<BorderRadiusControl
+					<BorderRadiusControlWithToolsPanel
 						attrKey="buttonBorderRadius"
 						label={__("Button Radius", "ultimate-blocks")}
 					/>

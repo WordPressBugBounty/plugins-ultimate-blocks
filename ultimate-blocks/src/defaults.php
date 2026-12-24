@@ -659,6 +659,36 @@ $defaultValues = array(
 			'panelBorder' => array(
 				'type'    => 'object',
 				'default' => array()
+			),
+			'titleFontSize' => array(
+				'type'    => 'string',
+				'default' => ''
+			),
+			'titleFontFamily' => array(
+				'type'    => 'string',
+				'default' => ''
+			),
+			'titleFontAppearance' => array(
+				'type'    => 'object',
+				'default' => array(
+					'fontStyle'  => '',
+					'fontWeight' => ''
+				)
+			),
+			'contentFontSize' => array(
+				'type'    => 'string',
+				'default' => ''
+			),
+			'contentFontFamily' => array(
+				'type'    => 'string',
+				'default' => ''
+			),
+			'contentFontAppearance' => array(
+				'type'    => 'object',
+				'default' => array(
+					'fontStyle'  => '',
+					'fontWeight' => ''
+				)
 			)
 		)
 	),

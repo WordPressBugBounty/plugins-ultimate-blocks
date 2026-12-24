@@ -70,8 +70,6 @@ function ub_render_styled_list_block($attributes, $contents, $block){
 
 	$block_attributes  = isset($block->parsed_block['attrs']) ? $block->parsed_block['attrs'] : array();
 
-    	$padding = Ultimate_Blocks\includes\get_spacing_css( isset($block_attributes['padding']) ? $block_attributes['padding'] : array() );
-	$margin = Ultimate_Blocks\includes\get_spacing_css( isset($block_attributes['margin']) ? $block_attributes['margin'] : array() );
 
 	// Handle icon rendering based on icon source
 	$iconSource = isset($attributes['iconSource']) ? $attributes['iconSource'] : 'fontawesome';
@@ -160,16 +158,11 @@ function ub_render_styled_list_block($attributes, $contents, $block){
 		$iconBackgroundImage = 'url(\'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' . $iconData[0] . ' ' . $iconData[1] . '"><path fill="%23' . substr( $attributes['iconColor'], 1 ) . '" d="' . $iconData[2] . '"></path></svg>\')';
 	}
 
-	$list_styles = array(
-		'padding-top'         => isset($padding['top']) ? esc_attr($padding['top']) : "",
-		'padding-left'        => isset($padding['left']) ? esc_attr($padding['left']) : "",
-		'padding-right'       => isset($padding['right']) ? esc_attr($padding['right']) : "",
-		'padding-bottom'      => isset($padding['bottom']) ? esc_attr($padding['bottom']) : "",
-		'margin-top'          => !empty($margin['top']) ? esc_attr($margin['top']) . " !important" : "",
-		'margin-left'         => !empty($margin['left']) ? esc_attr($margin['left']) . " !important" : "",
-		'margin-right'        => !empty($margin['right']) ? esc_attr($margin['right']) . " !important" : "",
-		'margin-bottom'       => !empty($margin['bottom']) ? esc_attr($margin['bottom']) . " !important" : "",
-		'background-color'    => !empty($attributes['backgroundColor']) ? esc_attr($attributes['backgroundColor']) : "",
+	$list_styles = array_merge(
+		Ultimate_Blocks\includes\get_spacing_styles( $block_attributes, false, true ),
+		array(
+			'background-color'    => !empty($attributes['backgroundColor']) ? esc_attr($attributes['backgroundColor']) : "",
+		)
 	);
 
 	$list_styles['text-align'] = $attributes['alignment'];
@@ -218,7 +211,7 @@ function ub_render_styled_list_block($attributes, $contents, $block){
 		$list_styles['--ub-list-item-spacing'] = $attributes['itemSpacing'] . 'px';
 	}
 
-	if(!isset($padding['left']) ){
+	if(!isset($block_attributes['padding']['left']) ){
 		$list_styles['padding-left'] = isset($attributes['iconSize']) ? ( ( 6 + $attributes['iconSize'] ) / 10 ) . 'em' : "";
 	}
 	$list_layout_styles = array(
@@ -303,8 +296,6 @@ function ub_render_styled_list_item_block($attributes, $contents, $block){
     	extract($attributes);
 	$block_attributes  = isset($block->parsed_block['attrs']) ? $block->parsed_block['attrs'] : array();
 
-    	$padding 	= Ultimate_Blocks\includes\get_spacing_css( isset($block_attributes['padding']) ? $block_attributes['padding'] : array() );
-	$margin 	= Ultimate_Blocks\includes\get_spacing_css( isset($block_attributes['margin']) ? $block_attributes['margin'] : array() );
 
 	// Handle icon rendering based on icon source
 	$iconSource = isset($attributes['iconSource']) ? $attributes['iconSource'] : 'fontawesome';
@@ -403,21 +394,16 @@ function ub_render_styled_list_item_block($attributes, $contents, $block){
 		$iconBackgroundImage = !empty($iconData) ? 'url(\'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' . $iconData[0] . ' ' . $iconData[1] . '"><path fill="%23' . substr( $attributes['iconColor'], 1 ) . '" d="' . $iconData[2] . '"></path></svg>\')' : '';
 	}
 
-	$list_item_styles = array(
-		'padding-top'         			=> isset($padding['top']) ? esc_attr($padding['top']) : "",
-		'padding-left'        			=> isset($padding['left']) ? esc_attr($padding['left']) : "",
-		'padding-right'       			=> isset($padding['right']) ? esc_attr($padding['right']) : "",
-		'padding-bottom'      			=> isset($padding['bottom']) ? esc_attr($padding['bottom']) : "",
-		'margin-top'       	 			=> !empty($margin['top']) ? esc_attr($margin['top']) . " !important" : "",
-		'margin-left'       			=> !empty($margin['left']) ? esc_attr($margin['left']) . " !important" : "",
-		'margin-right'      			=> !empty($margin['right']) ? esc_attr($margin['right']) . " !important" : "",
-		'margin-bottom'     			=> !empty($margin['bottom']) ? esc_attr($margin['bottom']) . " !important" : "",
-		'font-size'					=> $attributes['fontSize'] > 0 ?  ( $attributes['fontSize'] ) . 'px;' : '',
-		'color'						=> !empty($attributes['itemTextColor']) ? esc_attr($attributes['itemTextColor']) : '',
-		'background-color'			=> !empty($attributes['itemBackgroundColor']) ? esc_attr($attributes['itemBackgroundColor']) : '',
-		'--ub-list-item-icon-top' 		=> ( $attributes['iconSize'] >= 5 ? 3 : ( $attributes['iconSize'] < 3 ? 2 : 0 ) ) . 'px',
-		'--ub-list-item-icon-size' 		=> ( ( 4 + $attributes['iconSize'] ) / 10 ) . 'em',
-		'--ub-list-item-background-image' 	=> $iconBackgroundImage,
+	$list_item_styles = array_merge(
+		Ultimate_Blocks\includes\get_spacing_styles( $block_attributes, false, true ),
+		array(
+			'font-size'					=> $attributes['fontSize'] > 0 ?  ( $attributes['fontSize'] ) . 'px;' : '',
+			'color'						=> !empty($attributes['itemTextColor']) ? esc_attr($attributes['itemTextColor']) : '',
+			'background-color'			=> !empty($attributes['itemBackgroundColor']) ? esc_attr($attributes['itemBackgroundColor']) : '',
+			'--ub-list-item-icon-top' 		=> ( $attributes['iconSize'] >= 5 ? 3 : ( $attributes['iconSize'] < 3 ? 2 : 0 ) ) . 'px',
+			'--ub-list-item-icon-size' 		=> ( ( 4 + $attributes['iconSize'] ) / 10 ) . 'em',
+			'--ub-list-item-background-image' 	=> $iconBackgroundImage,
+		)
 	);
 
 	// Typography styles for list item (overrides parent when set)

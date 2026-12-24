@@ -24,8 +24,8 @@ import {
 
 import { SpacingControl } from "../../components";
 import { useEffect } from "react";
-import { getParentBlock, upgradeButtonLabel } from "../../../common";
-import { generateStyles, getSpacingCss } from "../../utils/styling-helpers";
+import { upgradeButtonLabel, useUniqueBlockID } from "../../../common";
+import { generateStyles, getSpacingStyles } from "../../utils/styling-helpers";
 
 export function OldPanelContent(props) {
 	function editFilterArray(item, pos) {
@@ -242,7 +242,7 @@ export function OldPanelContent(props) {
 			</button>
 			{filterArray.length > 0 &&
 				filterArray.map((f, i) => (
-					<div className="ub-content-filter-category">
+					<div key={i} className="ub-content-filter-category">
 						<div className="ub-content-filter-category-top">
 							<span
 								title={__("Delete This Filter Category")}
@@ -276,7 +276,7 @@ export function OldPanelContent(props) {
 							/>
 						</div>
 						{f.filters.map((filter, j) => (
-							<div
+							<div key={j}
 								className="ub-content-filter-tag"
 								style={{
 									backgroundColor: buttonColor,
@@ -561,23 +561,9 @@ export function NewPanelContent(props) {
 			});
 		}
 	}, []);
-	useEffect(() => {
-		const rootBlock = getParentBlock(rootBlockClientId, "core/block");
-		if (!rootBlock) {
-			setAttributes({ blockID: block.clientId });
-		}
-	}, [block?.clientId]);
-	const paddingObj = getSpacingCss(padding);
-	const marginObj = getSpacingCss(margin);
+	useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, setAttributes);
 	const contentWrapperStyles = {
-		paddingTop: paddingObj?.top,
-		paddingRight: paddingObj?.right,
-		paddingBottom: paddingObj?.bottom,
-		paddingLeft: paddingObj?.left,
-		marginTop: marginObj?.top,
-		marginRight: marginObj?.right,
-		marginBottom: marginObj?.bottom,
-		marginLeft: marginObj?.left,
+		...getSpacingStyles(padding, margin),
 	};
 	const contentFilterButtonsStyles = {
 		justifyContent: filterButtonAlignment,
@@ -603,7 +589,7 @@ export function NewPanelContent(props) {
 			{isSelected && (
 				<>
 					<InspectorControls group="settings">
-						<PanelBody title={__("Panel Visibility")} initialOpen={false}>
+						<PanelBody title={__("Filtering", "ultimate-blocks")} initialOpen={true}>
 							<ToggleControl
 								label={__("Initially show all content panels")}
 								checked={initiallyShowAll}
@@ -649,7 +635,7 @@ export function NewPanelContent(props) {
 					</InspectorControls>
 					<InspectorControls group="styles">
 						<PanelColorSettings
-							title={__("Filter Colors")}
+							title={__("Color", "ultimate-blocks")}
 							initialOpen={false}
 							colorSettings={[
 								{
@@ -691,7 +677,7 @@ export function NewPanelContent(props) {
 							]}
 						/>
 						<PanelBody
-							title={__("Dimension Settings", "ultimate-blocks")}
+							title={__("Dimensions", "ultimate-blocks")}
 							initialOpen={false}
 						>
 							<SpacingControl
@@ -715,7 +701,7 @@ export function NewPanelContent(props) {
 			>
 				{filterArray.length > 0 &&
 					filterArray.map((f, i) => (
-						<div className="ub-content-filter-category">
+						<div key={i} className="ub-content-filter-category">
 							<div className="ub-content-filter-category-top">
 								<span
 									title={__("Delete This Filter Category")}
@@ -753,7 +739,7 @@ export function NewPanelContent(props) {
 								style={generateStyles(contentFilterButtonsStyles)}
 							>
 								{f.filters.map((filter, j) => (
-									<div
+									<div key={j}
 										className="ub-content-filter-tag"
 										style={{
 											backgroundColor: buttonColor,

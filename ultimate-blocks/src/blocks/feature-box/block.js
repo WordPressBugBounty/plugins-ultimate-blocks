@@ -1,3 +1,4 @@
+import { registerLegacyBlockType } from "../utils/legacy-blocks";
 /**
  * BLOCK: feature-box
  *
@@ -33,7 +34,7 @@ import { compose } from "@wordpress/compose";
  * @return {?WPBlock}          The block, if it has been successfully
  *                             registered; otherwise `undefined`.
  */
-registerBlockType("ub/feature-box", {
+registerLegacyBlockType("ub/feature-box", {
 	title: __("Feature Box"),
 	icon: icon,
 	category: "ultimateblocks",
@@ -262,20 +263,22 @@ registerBlockType(metadata.name, {
 			props.setAttributes({ blockID: block.clientId });
 		}
 
-		return [
-			isSelected && blockControls({ ...props, editable, setEditable }),
+		return (
+			<>
+				{isSelected && blockControls({ ...props, editable, setEditable })}
 
-			<div {...blockProps} className={props.className}>
-				<button
-					onClick={() =>
-						replaceBlock(block.clientId, upgradeToStyledBox(attributes))
-					}
-				>
-					{upgradeButtonLabel}
-				</button>
-				{editorDisplay({ ...props, editable, setEditable })}
-			</div>,
-		];
+				<div {...blockProps} className={props.className}>
+					<button
+						onClick={() =>
+							replaceBlock(block.clientId, upgradeToStyledBox(attributes))
+						}
+					>
+						{upgradeButtonLabel}
+					</button>
+					{editorDisplay({ ...props, editable, setEditable })}
+				</div>
+			</>
+		);
 	},
 	save: () => null,
 });

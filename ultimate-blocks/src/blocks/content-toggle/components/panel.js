@@ -1,3 +1,4 @@
+import { registerLegacyBlockType } from "../../utils/legacy-blocks";
 import icon from "../icons/icon";
 import icons from "../icons/icons";
 import { plus, closeSmall, chevronDown, Icon } from "@wordpress/icons";
@@ -177,6 +178,8 @@ function ContentTogglePanel(props) {
 		proSaveStyledControl,
 	} = props;
 
+	const parentAttributes = blockParent?.attributes;
+
 	const toggleIconPositions = {
 		left: __("Left", "ultimate-blocks"),
 		right: __("Right", "ultimate-blocks"),
@@ -214,7 +217,7 @@ function ContentTogglePanel(props) {
 	return (
 		<div {...blockProps}>
 			<InspectorControls group="settings">
-				<PanelBody title={__("Title", "ultimate-blocks")} initialOpen={false}>
+				<PanelBody title={__("Title", "ultimate-blocks")} initialOpen={true}>
 					<SelectControl
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
@@ -230,7 +233,7 @@ function ContentTogglePanel(props) {
 					/>
 				</PanelBody>
 				<PanelBody
-					title={__("Open / Close behavior", "ultimate-blocks")}
+					title={__("Open and close behavior", "ultimate-blocks")}
 					initialOpen={false}
 				>
 					<div className="ub-content-toggle-behavior-controls">
@@ -340,7 +343,7 @@ function ContentTogglePanel(props) {
 						)}
 					</div>
 				</PanelBody>
-				<PanelBody title={__("FAQ Schema")} initialOpen={false}>
+				<PanelBody title={__("FAQ schema", "ultimate-blocks")} initialOpen={false}>
 					<ToggleControl
 						__nextHasNoMarginBottom
 						label={__("Enable FAQ Schema")}
@@ -403,7 +406,7 @@ function ContentTogglePanel(props) {
 					/>
 				)}
 				<PanelBody
-					title={__("Toggle Icon", "ultimate-blocks")}
+					title={__("Toggle icon", "ultimate-blocks")}
 					initialOpen={false}
 				>
 					<div className="ub-content-toggle-behavior-controls">
@@ -451,7 +454,7 @@ function ContentTogglePanel(props) {
 					</div>
 				</PanelBody>
 				<PanelBody
-					title={__("Dimension Settings", "ultimate-blocks")}
+					title={__("Dimensions", "ultimate-blocks")}
 					initialOpen={false}
 				>
 					<SpacingSizesControl
@@ -565,6 +568,13 @@ function ContentTogglePanel(props) {
 								color: titleColor,
 								// Same variable block.php sets, read by `> a` in style.scss.
 								"--ub-content-toggle-title-link-color": titleLinkColor || undefined,
+								// Title typography is set on the Accordion block.
+								fontSize: parentAttributes?.titleFontSize || undefined,
+								fontFamily: parentAttributes?.titleFontFamily || undefined,
+								fontStyle:
+									parentAttributes?.titleFontAppearance?.fontStyle || undefined,
+								fontWeight:
+									parentAttributes?.titleFontAppearance?.fontWeight || undefined,
 							}}
 							className={`wp-block-ub-content-toggle-accordion-title ub-accordion-title-${blockParentId}`}
 							value={panelTitle}
@@ -606,7 +616,19 @@ function ContentTogglePanel(props) {
 						)}
 					</div>
 					{showPanel && (
-						<div className="wp-block-ub-content-toggle-accordion-content-wrap">
+						<div
+							className="wp-block-ub-content-toggle-accordion-content-wrap"
+							style={{
+								fontSize: parentAttributes?.contentFontSize || undefined,
+								fontFamily: parentAttributes?.contentFontFamily || undefined,
+								fontStyle:
+									parentAttributes?.contentFontAppearance?.fontStyle ||
+									undefined,
+								fontWeight:
+									parentAttributes?.contentFontAppearance?.fontWeight ||
+									undefined,
+							}}
+						>
 							<InnerBlocks
 								templateLock={false}
 								template={[
@@ -643,7 +665,7 @@ function ContentTogglePanel(props) {
 	);
 }
 
-registerBlockType("ub/content-toggle-panel", {
+registerLegacyBlockType("ub/content-toggle-panel", {
 	title: __("Content Toggle Panel"),
 	parent: ["ub/content-toggle"],
 	icon: icon,
@@ -769,6 +791,9 @@ registerBlockType(metadata.name, {
 if (!ProManager.proStatus()) {
 	// block for preview purposes
 	registerBlockType("ub/content-toggle-panel-block-preview", {
+		// edit is the current PanelEdit, which uses useBlockProps, and save is null,
+		// so API version 3 changes nothing in the editor or in saved content
+		apiVersion: 3,
 		title: __("Content Toggle Panel Preview - Internal Use", "ultimate-blocks"),
 		icon,
 		category: "ultimateblocks",

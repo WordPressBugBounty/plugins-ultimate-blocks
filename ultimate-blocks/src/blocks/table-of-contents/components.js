@@ -179,7 +179,9 @@ class TableOfContents extends Component {
 			// Process all blocks (now flattened from all levels)
 			rootBlocks.forEach((block) => {
 				if (block.name === "core/heading") {
-					headings.push(block);
+					// A copy: the TOC adds its own keys and a generated anchor to the
+					// attributes, and must not change the heading block in place.
+					headings.push({ ...block, attributes: { ...block.attributes } });
 					pageBreaks.push(pageNum);
 				} else if (block.name === "ub/advanced-heading") {
 					let newBlock = Object.assign({}, block);
@@ -323,6 +325,17 @@ class TableOfContents extends Component {
 					}
 
 					if (
+						heading.blockName === "core/heading" &&
+						currentBlock &&
+						currentBlock.attributes &&
+						heading.anchor !== currentBlock.attributes.anchor
+					) {
+						updateBlockAttributes(heading.clientId, {
+							anchor: heading.anchor,
+						});
+					}
+
+					if (
 						heading.blockName === "ub/advanced-heading" &&
 						currentBlock &&
 						currentBlock.attributes &&
@@ -356,6 +369,11 @@ class TableOfContents extends Component {
 			const newHeaders = headers.map((header, i) => ({
 				blockName: header.blockName,
 				clientId: header.clientId,
+				// The frontend id of an Advanced Heading comes from its blockID,
+				// which stays the same between editor loads; the clientId does not.
+				...(header.blockName === "ub/advanced-heading" && header.blockID
+					? { blockID: header.blockID }
+					: {}),
 				content: header.content,
 				level: header.level,
 				anchor: header.anchor,
@@ -459,10 +477,27 @@ class TableOfContents extends Component {
 			return;
 		}
 
-		if (JSON.stringify(headers) !== JSON.stringify(prevState.headers)) {
+		// clientIds are new on every editor load, so a list that differs only
+		// in them is not saved again; opening a post must not change it.
+		const withoutClientIds = (list) =>
+			JSON.stringify(
+				(Array.isArray(list) ? list : []).map(({ clientId, ...rest }) => rest),
+			);
+		let savedLinks = [];
+		try {
+			savedLinks = JSON.parse(attributes.links || "[]");
+		} catch (e) {
+			savedLinks = [];
+		}
+		if (
+			JSON.stringify(headers) !== JSON.stringify(prevState.headers) &&
+			withoutClientIds(headers) !== withoutClientIds(savedLinks)
+		) {
 			setAttributes({ links: JSON.stringify(headers) });
 		}
-		if (breaks !== attributes.gaps) {
+		// Compare the values, not the arrays: a new but equal array must not
+		// be saved again, or opening a post would mark it as changed.
+		if (JSON.stringify(breaks) !== JSON.stringify(attributes.gaps)) {
 			setAttributes({ gaps: breaks });
 		}
 
@@ -621,8 +656,8 @@ class TableOfContents extends Component {
 		};
 
 		const parseList = (list) =>
-			list.map((item) => (
-				<li>
+			list.map((item, index) => (
+				<li key={index}>
 					<OptionalParent
 						enabled={["plain", "bulleted"].includes(listStyle)}
 						style={{
@@ -826,10 +861,10 @@ export const inspectorControls = (props) => {
 		<>
 			<InspectorControls group="settings">
 				{savedStylePro && savedStylePro}
-				<PanelBody title={__("Allowed Headings")}>
+				<PanelBody title={__("Headings", "ultimate-blocks")} initialOpen={true}>
 					<div className="ub_toc_heading_selection">
 						{allowedHeaders.map((a, i) => (
-							<CheckboxControl
+							<CheckboxControl key={i}
 								label={`H${i + 1}`}
 								checked={a}
 								onChange={() =>
@@ -1045,8 +1080,7 @@ export const inspectorControls = (props) => {
 						}}
 					/>
 				</PanelBody>
-				{stickyControl && stickyControl}
-				<PanelBody title={__("Additional")} initialOpen={false}>
+				<PanelBody title={__("Links", "ultimate-blocks")} initialOpen={false}>
 					<Disabled isDisabled={isSticky} style={{ marginBottom: "24px" }}>
 						<ToggleControl
 							label={__("Link to divider", "ultimate-blocks")}
@@ -1068,6 +1102,8 @@ export const inspectorControls = (props) => {
 						onChange={(removeDiacritics) => setAttributes({ removeDiacritics })}
 					/>
 				</PanelBody>
+				{/* Pro panels come after the block's own panels. */}
+				{stickyControl && stickyControl}
 			</InspectorControls>
 			<InspectorControls group="typography">
 				<CustomFontSizePicker
@@ -1093,7 +1129,7 @@ export const inspectorControls = (props) => {
 					previewsEnabled={false}
 				/>
 				<PanelBody
-					title={__("Dimension Settings", "ultimate-blocks")}
+					title={__("Dimensions", "ultimate-blocks")}
 					initialOpen={false}
 				>
 					<SpacingControl

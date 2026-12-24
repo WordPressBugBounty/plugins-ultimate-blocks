@@ -522,18 +522,7 @@ function ub_render_review_block($attributes, $block_content, $block_instance){
 		$block_content,
 		Ultimate_Blocks\includes\generate_css_string($cta_main_styles)
 	) : '';
-	$padding = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['padding']) ? $block_attrs['padding'] : array() );
-	$margin  = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['margin']) ? $block_attrs['margin'] : array() );
-	$styles = array(
-			'padding-top'        => isset($padding['top']) ? $padding['top'] : "",
-			'padding-left'       => isset($padding['left']) ? $padding['left'] : "",
-			'padding-right'      => isset($padding['right']) ? $padding['right'] : "",
-			'padding-bottom'     => isset($padding['bottom']) ? $padding['bottom'] : "",
-			'margin-top'         => !empty($margin['top']) ? $margin['top']  : "",
-			'margin-left'        => !empty($margin['left']) ? $margin['left']  : "",
-			'margin-right'       => !empty($margin['right']) ? $margin['right']  : "",
-			'margin-bottom'      => !empty($margin['bottom']) ? $margin['bottom']  : "",
-	);
+	$styles = Ultimate_Blocks\includes\get_spacing_styles( $block_attrs );
 
     $classes = array( 'ub_review_block', 'wp-block-ub-review' );
 	if ( $is_card_layout ) {

@@ -3,7 +3,7 @@ import SavedStylesInspector from "$Inc/components/SavedStyles/SavedStylesInspect
 import {
 	SpacingControl,
 	CustomToggleGroupControl,
-	BorderRadiusControlWithPanelBody,
+	BorderRadiusControl,
 } from "../components";
 import { AVAILABLE_JUSTIFICATIONS, AVAILABLE_ORIENTATION } from "../../common";
 /**
@@ -49,7 +49,7 @@ export default function Inspector(props) {
 	return (
 		<>
 			<InspectorControls group="settings">
-				<PanelBody>
+				<PanelBody title={__("Layout", "ultimate-blocks")} initialOpen={true}>
 					<div className="ub-justification-control">
 						<CustomToggleGroupControl
 							options={UPDATED_JUSTIFICATION}
@@ -63,7 +63,7 @@ export default function Inspector(props) {
 						/>
 					</div>
 				</PanelBody>
-				<PanelBody title={__("Visibility")} initialOpen={false}>
+				<PanelBody title={__("Networks", "ultimate-blocks")} initialOpen={false}>
 					<PanelRow>
 						<label htmlFor="facebook-icon-form-toggle">
 							<b>{__("Facebook")}</b>
@@ -318,36 +318,6 @@ export default function Inspector(props) {
 						previewElementCallback={(el) => el}
 					/>
 				)}
-				<PanelBody title={__("Size")} initialOpen={true}>
-					<RadioControl
-						label="Select Size"
-						selected={iconSize}
-						options={[
-							{ label: "Normal", value: "normal" },
-							{ label: "Medium", value: "medium" },
-							{ label: "Large", value: "large" },
-						]}
-						onChange={(value) => setAttributes({ iconSize: value })}
-					/>
-				</PanelBody>
-				<PanelBody title={__("Shape")} initialOpen={false}>
-					<RadioControl
-						label="Select Shape"
-						selected={iconShape}
-						options={[
-							{ label: "Circle", value: "circle" },
-							{ label: "Square", value: "square" },
-							{ label: "None", value: "none" },
-						]}
-						onChange={(value) => setAttributes({ iconShape: value })}
-					/>
-					{iconShape === "square" && (
-						<BorderRadiusControlWithPanelBody
-							label={__("Radius")}
-							attrKey="iconBorderRadius"
-						/>
-					)}
-				</PanelBody>
 				<PanelBody title={__("Color")} initialOpen={false}>
 					<PanelRow>
 						<label htmlFor="ub_social_share_custom_color">
@@ -377,7 +347,7 @@ export default function Inspector(props) {
 					)}
 				</PanelBody>
 				<PanelBody
-					title={__("Dimension Settings", "ultimate-blocks")}
+					title={__("Dimensions", "ultimate-blocks")}
 					initialOpen={false}
 				>
 					<SpacingControl
@@ -391,6 +361,36 @@ export default function Inspector(props) {
 						attrKey="margin"
 						label={__("Margin", "ultimate-blocks")}
 					/>
+				</PanelBody>
+				<PanelBody title={__("Icon size", "ultimate-blocks")} initialOpen={false}>
+					<RadioControl
+						label="Select Size"
+						selected={iconSize}
+						options={[
+							{ label: "Normal", value: "normal" },
+							{ label: "Medium", value: "medium" },
+							{ label: "Large", value: "large" },
+						]}
+						onChange={(value) => setAttributes({ iconSize: value })}
+					/>
+				</PanelBody>
+				<PanelBody title={__("Icon shape", "ultimate-blocks")} initialOpen={false}>
+					<RadioControl
+						label="Select Shape"
+						selected={iconShape}
+						options={[
+							{ label: "Circle", value: "circle" },
+							{ label: "Square", value: "square" },
+							{ label: "None", value: "none" },
+						]}
+						onChange={(value) => setAttributes({ iconShape: value })}
+					/>
+					{iconShape === "square" && (
+						<BorderRadiusControl
+							label={__("Radius")}
+							attrKey="iconBorderRadius"
+						/>
+					)}
 				</PanelBody>
 			</InspectorControls>
 		</>

@@ -94,6 +94,30 @@ export function getSpacingCss(object) {
 }
 
 /**
+ * The padding and margin of a block as React style properties, for the
+ * editor. An unset side is undefined, so React leaves it out.
+ *
+ * @param {Object} padding Padding attribute, one value per side.
+ * @param {Object} margin  Margin attribute, one value per side.
+ * @return {Object} paddingTop to marginLeft, in top, right, bottom, left order.
+ */
+export function getSpacingStyles(padding, margin) {
+	const paddingCss = getSpacingCss(padding);
+	const marginCss = getSpacingCss(margin);
+
+	return {
+		paddingTop: paddingCss.top,
+		paddingRight: paddingCss.right,
+		paddingBottom: paddingCss.bottom,
+		paddingLeft: paddingCss.left,
+		marginTop: marginCss.top,
+		marginRight: marginCss.right,
+		marginBottom: marginCss.bottom,
+		marginLeft: marginCss.left,
+	};
+}
+
+/**
  * Function that's help you to generate splitted or non splitted border CSS.
  * @param {object} object border attributes
  *
@@ -130,23 +154,75 @@ export function splitBorderRadius(value) {
 	return isValueMixed ? splittedBorderRadius : value;
 }
 
-export function getSingleSideBorderValue(border, side) {
+/**
+ * The CSS value of one border side, such as "2px solid #ff0000".
+ *
+ * Without a default color, a side that has a width but no color is left
+ * without one, so the browser uses the text color. The Icon block saves this
+ * output in its markup, so it must stay exactly as it is. Pro blocks pass
+ * "#000000" to match what their PHP renders.
+ *
+ * @param {Object} border       Border with one entry per side.
+ * @param {string} side         top, right, bottom or left.
+ * @param {string} defaultColor Color for a side that has a width but no color.
+ * @return {string} CSS value of the side.
+ */
+export function getSingleSideBorderValue(border, side, defaultColor) {
 	const hasWidth = !isEmpty(border[side]?.width);
+	const color = border[side]?.color;
+	const colorValue =
+		defaultColor === undefined
+			? hasWidth && isEmpty(color)
+				? ""
+				: color
+			: hasWidth && isEmpty(color)
+				? defaultColor
+				: (color ?? "");
+
 	return `${border[side]?.width ?? ""} ${
 		hasWidth && isEmpty(border[side]?.style)
 			? "solid"
 			: (border[side]?.style ?? "")
-	} ${hasWidth && isEmpty(border[side]?.color) ? "" : border[side]?.color}`;
+	} ${colorValue}`;
 }
 
-export function getBorderVariablesCss(border, slug) {
+export function getBorderVariablesCss(border, slug, defaultColor) {
 	const borderInFourDimension = getBorderCSS(border);
 	const borderSides = ["top", "right", "bottom", "left"];
 	let borders = {};
 	for (let i = 0; i < borderSides.length; i++) {
 		const side = borderSides[i];
 		const sideProperty = [`--ub-${slug}-border-${side}`];
-		const sideValue = getSingleSideBorderValue(borderInFourDimension, side);
+		const sideValue = getSingleSideBorderValue(
+			borderInFourDimension,
+			side,
+			defaultColor,
+		);
+		borders[sideProperty] = sideValue;
+	}
+
+	return borders;
+}
+
+/**
+ * The border-top, border-right, border-bottom and border-left CSS of a border.
+ *
+ * @param {Object} border       Border, split by side or the same on all sides.
+ * @param {string} defaultColor Color for a side that has a width but no color.
+ * @return {Object} CSS properties and their values.
+ */
+export function getBorderStyles(border, defaultColor) {
+	const borderInFourDimension = getBorderCSS(border);
+	const borderSides = ["top", "right", "bottom", "left"];
+	let borders = {};
+	for (let i = 0; i < borderSides.length; i++) {
+		const side = borderSides[i];
+		const sideProperty = [`border-${side}`];
+		const sideValue = getSingleSideBorderValue(
+			borderInFourDimension,
+			side,
+			defaultColor,
+		);
 		borders[sideProperty] = sideValue;
 	}
 

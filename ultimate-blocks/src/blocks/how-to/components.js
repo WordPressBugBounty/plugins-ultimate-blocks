@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { convertFromSeconds, getParentBlock } from "../../common";
+import { convertFromSeconds, useUniqueBlockID } from "../../common";
 import { SpacingControl } from "../components";
 import { getStyles } from "./get-styles";
 import { useSelect } from "@wordpress/data";
@@ -96,7 +96,7 @@ function InspectorPanel(props) {
 	return (
 		<>
 			<InspectorControls group="settings">
-				<PanelBody title={__("General")}>
+				<PanelBody title={__("Content", "ultimate-blocks")} initialOpen={true}>
 					<ToggleControl
 						label={__("Use sections")}
 						checked={useSections}
@@ -174,7 +174,7 @@ function InspectorPanel(props) {
 				</PanelBody>
 
 				{advancedMode && includeSuppliesList && (
-					<PanelBody title={__("Supplies List")}>
+					<PanelBody title={__("Supplies list", "ultimate-blocks")} initialOpen={false}>
 						<ToggleControl
 							label={__("Enable adding image for each supply")}
 							checked={addSupplyImages}
@@ -194,7 +194,7 @@ function InspectorPanel(props) {
 					</PanelBody>
 				)}
 				{advancedMode && includeToolsList && (
-					<PanelBody title={__("Tools List")}>
+					<PanelBody title={__("Tools list", "ultimate-blocks")} initialOpen={false}>
 						<ToggleControl
 							label={__("Enable adding image for each tool")}
 							checked={addToolImages}
@@ -211,7 +211,7 @@ function InspectorPanel(props) {
 						/>
 					</PanelBody>
 				)}
-				<PanelBody title={__("Title Tags")}>
+				<PanelBody title={__("Title tags", "ultimate-blocks")} initialOpen={false}>
 					<SelectControl
 						label={__("HowTo title tag")}
 						value={firstLevelTag}
@@ -234,7 +234,7 @@ function InspectorPanel(props) {
 			</InspectorControls>
 			<InspectorControls group="styles">
 				{activeImage.width > 0 && (
-					<PanelBody title={__("Desktop image display settings")}>
+					<PanelBody title={__("Image", "ultimate-blocks")}>
 						<RangeControl
 							label={__("Image width")}
 							value={activeImage.width}
@@ -290,7 +290,7 @@ function InspectorPanel(props) {
 					</PanelBody>
 				)}
 				<PanelBody
-					title={__("Dimension Settings", "ultimate-blocks")}
+					title={__("Dimensions", "ultimate-blocks")}
 					initialOpen={false}
 				>
 					<SpacingControl
@@ -772,7 +772,7 @@ function HowToSection(props) {
 			</div>
 			<ListWrapper className="ub_howto-steps-list" listStyle={sectionListStyle}>
 				{steps.map((step, i) => (
-					<HowToStep
+					<HowToStep key={i}
 						{...step}
 						advancedMode={advancedMode}
 						clips={clips}
@@ -1025,12 +1025,7 @@ export function EditorComponent(props) {
 	if (blockID === "") {
 		setAttributes({ blockID: block.clientId });
 	}
-	useEffect(() => {
-		const rootBlock = getParentBlock(rootBlockClientId, "core/block");
-		if (!rootBlock) {
-			setAttributes({ blockID: block.clientId });
-		}
-	}, [block?.clientId]);
+	useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, setAttributes);
 
 	const checkVideoURLInput = () => {
 		if (/^http(s)?:\/\//g.test(videoURLInput)) {
@@ -1093,8 +1088,7 @@ export function EditorComponent(props) {
 						});
 					})
 					.catch((err) => {
-						console.log("youtube fetch error");
-						console.log(err);
+						console.error(err);
 					});
 			} else if (vimeoMatch) {
 				fetch(`https://vimeo.com/api/v2/video/${vimeoMatch[1]}.json`)
@@ -1124,12 +1118,11 @@ export function EditorComponent(props) {
 											});
 										})
 										.catch((err) => {
-											console.log("vimeo oembed error");
-											console.log(err);
+											console.error(err);
 										});
 								})
 								.catch((err) => {
-									console.log(err);
+									console.error(err);
 								});
 						} else {
 							resetVideoAttributes();
@@ -1139,8 +1132,7 @@ export function EditorComponent(props) {
 						}
 					})
 					.catch((err) => {
-						console.log("vimeo fetch error");
-						console.log(err);
+						console.error(err);
 					});
 			} else if (dailyMotionMatch) {
 				fetch(
@@ -1167,8 +1159,7 @@ export function EditorComponent(props) {
 						}
 					})
 					.catch((err) => {
-						console.log("dailymotion input error");
-						console.log(err);
+						console.error(err);
 					});
 			} else if (videoPressMatch) {
 				fetch(
@@ -1196,8 +1187,7 @@ export function EditorComponent(props) {
 						}
 					})
 					.catch((err) => {
-						console.log("videopress input error");
-						console.log(err);
+						console.error(err);
 					});
 			} else {
 				resetVideoAttributes();
@@ -1205,7 +1195,6 @@ export function EditorComponent(props) {
 			}
 		} else {
 			resetVideoAttributes();
-			console.log("input is not a url");
 		}
 	};
 	const styles = getStyles(props.attributes);
@@ -1306,7 +1295,7 @@ export function EditorComponent(props) {
 									listStyle={suppliesListStyle}
 								>
 									{supplies.map((supply, i) => (
-										<li>
+										<li key={i}>
 											<div>
 												<RichText
 													keepPlaceholderOnFocus
@@ -1421,7 +1410,7 @@ export function EditorComponent(props) {
 									listStyle={toolsListStyle}
 								>
 									{tools.map((tool, i) => (
-										<li>
+										<li key={i}>
 											<div>
 												<RichText
 													keepPlaceholderOnFocus
@@ -1567,8 +1556,8 @@ export function EditorComponent(props) {
 						/>
 						<div className="ub_howto-duration-input">
 							<span />
-							{units.map((u) => (
-								<p>{__(u)}</p>
+							{units.map((u, index) => (
+								<p key={index}>{__(u)}</p>
 							))}
 							<RichText
 								keepPlaceholderOnFocus
@@ -1576,7 +1565,7 @@ export function EditorComponent(props) {
 								onChange={(totalTimeText) => setAttributes({ totalTimeText })}
 							/>
 							{totalTime.map((t, i) => (
-								<RichText
+								<RichText key={i}
 									className="ub_howto-time-value"
 									keepPlaceholderOnFocus
 									placeholder={__("0")}
@@ -1600,7 +1589,7 @@ export function EditorComponent(props) {
 				{useSections ? (
 					<ListWrapper listStyle={sectionListStyle}>
 						{section.map((s, i) => (
-							<HowToSection
+							<HowToSection key={i}
 								{...s}
 								advancedMode={advancedMode}
 								clips={clips}
@@ -1644,7 +1633,7 @@ export function EditorComponent(props) {
 							listStyle={sectionListStyle}
 						>
 							{section[0].steps.map((step, i) => (
-								<HowToStep
+								<HowToStep key={i}
 									advancedMode={advancedMode}
 									sectionNum={-1}
 									stepNum={i}

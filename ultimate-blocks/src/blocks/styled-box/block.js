@@ -1,14 +1,13 @@
 import { __ } from "@wordpress/i18n";
 
 import { registerBlockType, createBlock } from "@wordpress/blocks";
-import { SpacingControl } from "../components";
-import { getParentBlock } from "../../common";
+import { ColorSettings, SpacingControl } from "../components";
+import { useUniqueBlockID } from "../../common";
 import {
 	RichText,
 	BlockControls,
 	MediaUpload,
 	InspectorControls,
-	PanelColorSettings,
 	InnerBlocks,
 	useBlockProps,
 } from "@wordpress/block-editor";
@@ -54,7 +53,7 @@ import borderBoxMetaData from "./styled-box-border/block.json";
 import notificationBoxMetaData from "./styled-box-notification/block.json";
 import numberBoxMetaData from "./styled-box-number/block.json";
 import numberBoxColumnMetaData from "./styled-box-numbered-box-column/block.json";
-import { generateStyles, getSpacingCss } from "../utils/styling-helpers";
+import { generateStyles, getSpacingStyles } from "../utils/styling-helpers";
 
 function StyledBox(props) {
 	const [editable, setEditable] = useState("");
@@ -122,6 +121,7 @@ function StyledBox(props) {
 	let renderedBlock;
 
 	let inspectorExtras;
+	let colorControls = null;
 
 	let blockToolbarExtras;
 
@@ -135,12 +135,7 @@ function StyledBox(props) {
 			setAttributes({ outlineThickness: 1 });
 		}
 	}, []);
-	useEffect(() => {
-		const rootBlock = getParentBlock(rootBlockClientId, "core/block");
-		if (!rootBlock) {
-			setAttributes({ blockID: block.clientId });
-		}
-	}, [block?.clientId]);
+	useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, setAttributes);
 	const newValue = (arr, newLength, val = "") =>
 		newLength > arr.length
 			? [...arr, ...Array(newLength - arr.length).fill(val)]
@@ -153,7 +148,7 @@ function StyledBox(props) {
 				[twoColumnsIcon, "Two"],
 				[threeColumnsIcon, "Three"],
 			].map((num, i) => (
-				<ToolbarButton
+				<ToolbarButton key={i}
 					className="column-setting-button"
 					icon={num[0]}
 					label={__(`${num[1]} column${i > 0 ? "s" : ""}`)}
@@ -273,35 +268,18 @@ function StyledBox(props) {
 			</ToolbarGroup>
 		);
 
-		inspectorExtras = (
-			<PanelColorSettings
-				title={__("Advanced Color Scheme")}
-				initialOpen={false}
-				colorSettings={[
-					{
-						value: backColor,
-						onChange: (colorValue) => setAttributes({ backColor: colorValue }),
-						label: __("Background Color"),
-					},
-					{
-						value: foreColor,
-						onChange: (colorValue) => setAttributes({ foreColor: colorValue }),
-						label: __("Foreground Color"),
-					},
-					{
-						value: outlineColor,
-						onChange: (colorValue) =>
-							setAttributes({ outlineColor: colorValue }),
-						label: __("Border Color"),
-					},
-				]}
-			/>
+		colorControls = (
+			<>
+				<ColorSettings attrKey="backColor" label={__("Background Color")} />
+				<ColorSettings attrKey="foreColor" label={__("Foreground Color")} />
+				<ColorSettings attrKey="outlineColor" label={__("Border Color")} />
+			</>
 		);
 	} else if (mode === "feature") {
 		renderedBlock = Array(text.length)
 			.fill("")
 			?.map((_, i) => (
-				<div className="ub-feature">
+				<div key={i} className="ub-feature">
 					{image[i] && image[i].id ? (
 						<>
 							{isSelected && (
@@ -453,66 +431,36 @@ function StyledBox(props) {
 			</div>
 		);
 
-		inspectorExtras = (
-			<PanelColorSettings
-				title={__("Color Scheme")}
-				initialOpen={false}
-				colorSettings={[
-					{
-						value: backColor,
-						onChange: (colorValue) => {
-							setAttributes({ backColor: colorValue });
-
-							if (
-								block.innerBlocks.length > 0 &&
-								block.innerBlocks[0].name ===
-									"ub/styled-box-numbered-box-column"
-							) {
-								updateBlockAttributes(
-									block.innerBlocks.map((i) => i.clientId),
-									{ backColor: colorValue },
-								);
-							}
-						},
-						label: __("Number Background Color"),
-					},
-					{
-						value: foreColor,
-						onChange: (colorValue) => {
-							setAttributes({ foreColor: colorValue });
-
-							if (
-								block.innerBlocks.length > 0 &&
-								block.innerBlocks[0].name ===
-									"ub/styled-box-numbered-box-column"
-							) {
-								updateBlockAttributes(
-									block.innerBlocks.map((i) => i.clientId),
-									{ numberColor: colorValue },
-								);
-							}
-						},
-						label: __("Number Color"),
-					},
-					{
-						value: outlineColor,
-						onChange: (colorValue) => {
-							setAttributes({ outlineColor: colorValue });
-							if (
-								block.innerBlocks.length > 0 &&
-								block.innerBlocks[0].name ===
-									"ub/styled-box-numbered-box-column"
-							) {
-								updateBlockAttributes(
-									block.innerBlocks.map((i) => i.clientId),
-									{ borderColor: colorValue },
-								);
-							}
-						},
-						label: __("Border Color"),
-					},
-				]}
-			/>
+		// a color set on the box is copied to its number columns, as before
+		const copyToColumns = (columnKey) => (newAttributes) => {
+			if (
+				block.innerBlocks.length > 0 &&
+				block.innerBlocks[0].name === "ub/styled-box-numbered-box-column"
+			) {
+				updateBlockAttributes(
+					block.innerBlocks.map((i) => i.clientId),
+					{ [columnKey]: Object.values(newAttributes)[0] },
+				);
+			}
+		};
+		colorControls = (
+			<>
+				<ColorSettings
+					attrKey="backColor"
+					label={__("Number Background Color")}
+					onAttributesUpdate={copyToColumns("backColor")}
+				/>
+				<ColorSettings
+					attrKey="foreColor"
+					label={__("Number Color")}
+					onAttributesUpdate={copyToColumns("numberColor")}
+				/>
+				<ColorSettings
+					attrKey="outlineColor"
+					label={__("Border Color")}
+					onAttributesUpdate={copyToColumns("borderColor")}
+				/>
+			</>
 		);
 	} else if (mode === "bordered") {
 		if (
@@ -534,8 +482,14 @@ function StyledBox(props) {
 			/>
 		);
 
+		colorControls = (
+			<>
+				<ColorSettings attrKey="outlineColor" label={__("Border Color")} />
+				<ColorSettings attrKey="boxColor" label={__("Background Color")} />
+			</>
+		);
 		inspectorExtras = (
-			<PanelBody title={__("Border settings")} initialOpen={true}>
+			<PanelBody title={__("Border", "ultimate-blocks")} initialOpen={false}>
 				<RangeControl
 					label={__("Border size (pixels)")}
 					value={outlineThickness}
@@ -578,22 +532,6 @@ function StyledBox(props) {
 						value: a,
 					}))}
 					onChange={(outlineRadiusUnit) => setAttributes({ outlineRadiusUnit })}
-				/>
-				<PanelColorSettings
-					title={__("Color Scheme")}
-					initialOpen={true}
-					colorSettings={[
-						{
-							value: outlineColor,
-							onChange: (outlineColor) => setAttributes({ outlineColor }),
-							label: __("Border Color"),
-						},
-						{
-							value: boxColor,
-							onChange: (boxColor) => setAttributes({ boxColor }),
-							label: __("Background Color"),
-						},
-					]}
 				/>
 			</PanelBody>
 		);
@@ -697,18 +635,9 @@ function StyledBox(props) {
 			setAttributes({ text: [""], textAlign: ["left"] });
 		}
 	}
-	const paddingObj = getSpacingCss(padding);
-	const marginObj = getSpacingCss(margin);
 
 	let styles = {
-		paddingTop: paddingObj?.top,
-		paddingRight: paddingObj?.right,
-		paddingBottom: paddingObj?.bottom,
-		paddingLeft: paddingObj?.left,
-		marginTop: marginObj?.top,
-		marginRight: marginObj?.right,
-		marginBottom: marginObj?.bottom,
-		marginLeft: marginObj?.left,
+		...getSpacingStyles(padding, margin),
 	};
 
 	return (
@@ -725,7 +654,7 @@ function StyledBox(props) {
 					{mode !== "" && (
 						<ToolbarGroup>
 							{["left", "center", "right", "justify"].map((a) => (
-								<ToolbarButton
+								<ToolbarButton key={a}
 									icon={`editor-${a === "justify" ? a : "align" + a}`}
 									label={__(
 										(a !== "justify" ? "Align " : "") +
@@ -764,7 +693,7 @@ function StyledBox(props) {
 				<>
 					<InspectorControls group="settings">
 						{mode !== "" && (
-							<PanelBody>
+							<PanelBody title={__("Box type", "ultimate-blocks")} initialOpen={true}>
 								<SelectControl
 									label="Select mode"
 									value={mode}
@@ -782,10 +711,12 @@ function StyledBox(props) {
 							</PanelBody>
 						)}
 					</InspectorControls>
+					{colorControls && (
+						<InspectorControls group="color">{colorControls}</InspectorControls>
+					)}
 					<InspectorControls group="styles">
-						{inspectorExtras}
 						<PanelBody
-							title={__("Dimension Settings", "ultimate-blocks")}
+							title={__("Dimensions", "ultimate-blocks")}
 							initialOpen={false}
 						>
 							<SpacingControl
@@ -800,6 +731,7 @@ function StyledBox(props) {
 								label={__("Margin", "ultimate-blocks")}
 							/>
 						</PanelBody>
+						{inspectorExtras}
 					</InspectorControls>
 				</>
 			)}

@@ -26,19 +26,11 @@ function ub_render_click_to_tweet_block( $attributes, $_, $block ) {
 
 	$permalink = esc_url( get_the_permalink() );
 	$url       = apply_filters( 'ub_click_to_tweet_url', "http://twitter.com/intent/tweet?&text={$tweet_url}&url={$permalink}{$via}" );
-	$padding = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['padding']) ? $block_attrs['padding'] : array() );
-	$margin  = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['margin']) ? $block_attrs['margin'] : array() );
-
-	$wrapper_styles = array(
-		'padding-top'        => isset($padding['top']) ? $padding['top'] : "",
-		'padding-left'       => isset($padding['left']) ? $padding['left'] : "",
-		'padding-right'      => isset($padding['right']) ? $padding['right'] : "",
-		'padding-bottom'     => isset($padding['bottom']) ? $padding['bottom'] : "",
-		'margin-top'         => !empty($margin['top']) ? $margin['top']  : "",
-		'margin-left'        => !empty($margin['left']) ? $margin['left']  : "",
-		'margin-right'       => !empty($margin['right']) ? $margin['right']  : "",
-		'margin-bottom'      => !empty($margin['bottom']) ? $margin['bottom']  : "",
-		'border-color' 	 => isset($attributes['borderColor']) ? $attributes['borderColor'] : "",
+	$wrapper_styles = array_merge(
+		Ultimate_Blocks\includes\get_spacing_styles( $block_attrs ),
+		array(
+			'border-color' 	 => isset($attributes['borderColor']) ? $attributes['borderColor'] : "",
+		)
 	);
 
 	$output = sprintf(

@@ -6,6 +6,7 @@ import {
 	splitArrayIntoChunks,
 	splitArray,
 	getParentBlock,
+	useUniqueBlockID,
 } from "../../common";
 import { fas } from "@fortawesome/free-solid-svg-icons";
 import { fab } from "@fortawesome/free-brands-svg-icons";
@@ -36,7 +37,6 @@ import {
 	ToolbarGroup,
 	ToolbarButton,
 	TabPanel,
-	BaseControl,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOptionIcon as ToggleGroupControlOptionIcon,
@@ -55,6 +55,7 @@ import { AVAILABLE_JUSTIFICATIONS, AVAILABLE_ORIENTATION } from "../../common";
 import {
 	generateStyles,
 	getSpacingCss,
+	getSpacingStyles,
 	getSpacingPresetCssVar,
 	splitBorderRadius,
 	getBoxShadowCss,
@@ -62,7 +63,7 @@ import {
 import ColorSettings from "./components/ButtonColorSettings";
 import TypographyControls from "./components/TypographyControls";
 
-export const allIcons = Object.assign(fas, fab);
+export const allIcons = { ...fas, ...fab };
 
 export const presetIconSize = { small: 25, medium: 30, large: 35, larger: 40 };
 
@@ -496,8 +497,8 @@ export const inspectorControls = (props) => {
 											</div>
 										)}
 										{iconListPage.length > 0 &&
-											iconListPage[iconSearchResultsPage].map((i) => (
-												<Button
+											iconListPage[iconSearchResultsPage].map((i, index) => (
+												<Button key={index}
 													className="ub-button-available-icon"
 													icon={generateIcon(i, 35)}
 													label={i.iconName}
@@ -751,7 +752,7 @@ export const editorDisplay = (props) => {
 			{typeof buttons !== "undefined" && (
 				<>
 					{buttons.map((b, i) => (
-						<div
+						<div key={i}
 							className={`ub-button-container${
 								b.buttonWidth === "full" ? " ub-button-full-container" : ""
 							}`}
@@ -965,11 +966,7 @@ export function EditorComponent(props) {
 			setAttributes({ align: "center" });
 		}
 	}
-	useEffect(() => {
-		if (!rootBlock) {
-			setAttributes({ blockID: block.clientId });
-		}
-	}, [block?.clientId]);
+	useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, setAttributes);
 	if (!isSelected && enableLinkInput) {
 		setLinkInputStatus(false);
 	}
@@ -1049,13 +1046,6 @@ export function EditorComponent(props) {
 					})
 				}
 				onValueReset={() => {
-					console.log([
-						...buttons.slice(0, activeButtonIndex),
-						Object.assign({}, buttons[activeButtonIndex], {
-							buttonColor: "",
-						}),
-						...buttons.slice(activeButtonIndex + 1),
-					]);
 					setAttributes({
 						buttons: [
 							...buttons.slice(0, activeButtonIndex),
@@ -1334,24 +1324,30 @@ export function EditorComponent(props) {
 		if (!rootBlock) {
 			if (!isBorderComponentChanged && buttons.length > 0) {
 				const newButtons = buttons.map((b) => {
-					b.topLeftRadiusUnit = b.buttonRadiusUnit;
-					b.topRightRadiusUnit = b.buttonRadiusUnit;
-					b.bottomLeftRadiusUnit = b.buttonRadiusUnit;
-					b.bottomRightRadiusUnit = b.buttonRadiusUnit;
+					const unit = b.buttonRadiusUnit;
 					return {
 						...b,
+						topLeftRadiusUnit: unit,
+						topRightRadiusUnit: unit,
+						bottomLeftRadiusUnit: unit,
+						bottomRightRadiusUnit: unit,
 						borderRadius: {
-							topLeft: b.topLeftRadius + b.topLeftRadiusUnit,
-							topRight: b.topRightRadius + b.topRightRadiusUnit,
-							bottomLeft: b.bottomLeftRadius + b.bottomLeftRadiusUnit,
-							bottomRight: b.bottomRightRadius + b.bottomRightRadiusUnit,
+							topLeft: b.topLeftRadius + unit,
+							topRight: b.topRightRadius + unit,
+							bottomLeft: b.bottomLeftRadius + unit,
+							bottomRight: b.bottomRightRadius + unit,
 						},
 					};
 				});
-				setAttributes({
-					isBorderComponentChanged: true,
-					buttons: newButtons,
-				});
+				// Buttons made since the new border control already match, so
+				// only a real change is saved: opening a post must not mark it
+				// as changed.
+				if (JSON.stringify(newButtons) !== JSON.stringify(buttons)) {
+					setAttributes({
+						isBorderComponentChanged: true,
+						buttons: newButtons,
+					});
+				}
 			}
 		}
 	}, []);
@@ -1367,18 +1363,9 @@ export function EditorComponent(props) {
 		}
 	}, [isSelected]);
 	const flexWrapClass = isFlexWrap ? " ub-flex-wrap" : "";
-	const paddingObj = getSpacingCss(padding);
-	const marginObj = getSpacingCss(margin);
 	const blockSpacingValue = getSpacingPresetCssVar(blockSpacing?.all) ?? "20px";
 	const styles = {
-		paddingTop: paddingObj?.top,
-		paddingRight: paddingObj?.right,
-		paddingBottom: paddingObj?.bottom,
-		paddingLeft: paddingObj?.left,
-		marginTop: marginObj?.top,
-		marginRight: marginObj?.right,
-		marginBottom: marginObj?.bottom,
-		marginLeft: marginObj?.left,
+		...getSpacingStyles(padding, margin),
 		gap: blockSpacingValue,
 	};
 	const blockProps = useBlockProps({
@@ -1427,7 +1414,7 @@ export function EditorComponent(props) {
 			{!rootBlock && (
 				<>
 					<InspectorControls group="settings">
-						<PanelBody title={__("Layout", "ultimate-blocks")}>
+						<PanelBody title={__("Layout", "ultimate-blocks")} initialOpen={true}>
 							<div className="ub-justification-control">
 								<CustomToggleGroupControl
 									options={AVAILABLE_JUSTIFICATIONS}
@@ -1449,8 +1436,8 @@ export function EditorComponent(props) {
 						{isSelected && buttons.length > 0 && activeButtonIndex > -1 && (
 							<>
 								<PanelBody
-									title={__("Width & Size", "ultimate-blocks")}
-									initialOpen={true}
+									title={__("Width", "ultimate-blocks")}
+									initialOpen={false}
 								>
 									<div className="ub-button-group">
 										<ToggleGroupControl
@@ -1488,7 +1475,7 @@ export function EditorComponent(props) {
 								</PanelBody>
 								<PanelBody
 									title={__("Icon", "ultimate-blocks")}
-									initialOpen={true}
+									initialOpen={false}
 								>
 									{proIconType && proIconType}
 									{(!proIconType ||
@@ -1705,8 +1692,8 @@ export function EditorComponent(props) {
 									/>
 								)}
 								<PanelBody
-									title={__("Button Styling", "ultimate-blocks")}
-									initialOpen={true}
+									title={__("Button style", "ultimate-blocks")}
+									initialOpen={false}
 								>
 									<ToggleControl
 										label={__("Transparent", "ultimate-blocks")}
@@ -1736,7 +1723,7 @@ export function EditorComponent(props) {
 							</>
 						)}
 						<PanelBody
-							title={__("Dimension Settings", "ultimate-blocks")}
+							title={__("Dimensions", "ultimate-blocks")}
 							initialOpen={false}
 						>
 							<SpacingControl
@@ -1819,10 +1806,10 @@ export function EditorComponent(props) {
 									});
 								}}
 							>
-								<BaseControl.VisualLabel as="legend">
-									{__("Button Radius", "ultimate-blocks")}
-								</BaseControl.VisualLabel>
-								<div className="ub-border-radius-control">
+								{/* The control's own header shows its label and the link button
+								    on one row. A separate label here, with the ub-border-radius-control
+								    class hiding the built-in one, left the link button on a row of its own. */}
+								<div>
 									<WPBorderRadiusControl
 										values={buttons[activeButtonIndex]["borderRadius"]}
 										onChange={(newBorderRadius) => {
@@ -1854,7 +1841,7 @@ export function EditorComponent(props) {
 			{
 				<div {...blockProps}>
 					{buttons.map((b, i) => (
-						<div
+						<div key={i}
 							className={`ub-button-container${
 								b.buttonWidth === "full" ? " ub-button-full-container" : ""
 							}${activeButtonIndex === i && isSelected ? " ub-selected" : ""}`}

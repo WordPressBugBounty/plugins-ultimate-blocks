@@ -1,3 +1,4 @@
+import { registerLegacyBlockType } from "../utils/legacy-blocks";
 import { OldPanelContent, NewPanelContent } from "./components/editorDisplay";
 
 import { __ } from "@wordpress/i18n";
@@ -60,7 +61,7 @@ const attributes = {
     }*/
 };
 
-registerBlockType("ub/content-filter", {
+registerLegacyBlockType("ub/content-filter", {
 	title: __("Content Filter"),
 	icon: icon,
 	category: "ultimateblocks",
@@ -103,6 +104,7 @@ registerBlockType("ub/content-filter", {
 				{filterArray.length > 0 &&
 					filterArray.map((f, i) => (
 						<div
+							key={i}
 							className="ub-content-filter-category"
 							data-canUseMultiple={f.canUseMultiple}
 						>
@@ -113,6 +115,7 @@ registerBlockType("ub/content-filter", {
 							/>
 							{f.filters.map((filter, j) => (
 								<div
+									key={j}
 									data-tagIsSelected={"false"} //can be updated
 									data-categoryNumber={i}
 									data-filterNumber={j}

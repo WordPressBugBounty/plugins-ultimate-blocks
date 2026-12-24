@@ -64,7 +64,6 @@ class Ultimate_Blocks {
 		$this->load_dependencies();
 		$this->set_locale();
 		$this->define_admin_hooks();
-		$this->define_public_hooks();
 
 		$this->initialize_promoter();
 
@@ -101,7 +100,6 @@ class Ultimate_Blocks {
 	 * - Ultimate_Blocks_Loader. Orchestrates the hooks of the plugin.
 	 * - Ultimate_Blocks_i18n. Defines internationalization functionality.
 	 * - Ultimate_Blocks_Admin. Defines all hooks for the admin area.
-	 * - Ultimate_Blocks_Public. Defines all hooks for the public side of the site.
 	 *
 	 * Create an instance of the loader which will be used to register the hooks
 	 * with WordPress.
@@ -138,12 +136,6 @@ class Ultimate_Blocks {
 		 * The setup wizard shown to new users on first activation.
 		 */
 		require_once ULTIMATE_BLOCKS_PATH . 'admin/class-ultimate-blocks-setup-wizard.php';
-
-		/**
-		 * The class responsible for defining all actions that occur in the public-facing
-		 * side of the site.
-		 */
-		require_once ULTIMATE_BLOCKS_PATH . 'public/class-ultimate-blocks-public.php';
 
 		$this->loader = new Ultimate_Blocks_Loader();
 	}
@@ -220,22 +212,6 @@ class Ultimate_Blocks {
 
 		// initialize render assistant
 		Render_Assistant::init();
-	}
-
-	/**
-	 * Register all the hooks related to the public-facing functionality
-	 * of the plugin.
-	 *
-	 * @since    1.0.2
-	 * @access   private
-	 */
-	private function define_public_hooks() {
-
-		$plugin_public = new Ultimate_Blocks_Public();
-
-		$this->loader->add_action( 'wp_enqueue_scripts', $plugin_public, 'enqueue_styles' );
-		$this->loader->add_action( 'wp_enqueue_scripts', $plugin_public, 'enqueue_scripts' );
-
 	}
 
 	/**

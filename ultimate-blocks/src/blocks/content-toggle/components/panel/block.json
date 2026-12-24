@@ -114,7 +114,13 @@
 	"usesContext": [
 		"parentID",
 		"panelBorderRadius",
-		"panelBorder"
+		"panelBorder",
+		"titleFontSize",
+		"titleFontFamily",
+		"titleFontAppearance",
+		"contentFontSize",
+		"contentFontFamily",
+		"contentFontAppearance"
 	],
 	"supports": {
 		"inserter": false,

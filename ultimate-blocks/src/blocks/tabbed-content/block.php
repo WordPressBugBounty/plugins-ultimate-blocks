@@ -157,20 +157,11 @@ function ub_render_tabbed_content_block($attributes, $contents, $block){
 	$tab_buttons_wrapper_styles = array(
 		'justify-content' => $attributes['tabsAlignment'] === 'center' ? 'center' : 'flex-' . ($attributes['tabsAlignment'] === 'left' ? 'start' : 'end'),
 	);
-	$padding = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['padding']) ? $block_attrs['padding'] : array() );
-	$margin  = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['margin']) ? $block_attrs['margin'] : array() );
 	$gap = isset($attributes['gap']['all']) ?  Ultimate_Blocks\includes\spacing_preset_css_var($attributes['gap']['all']) : "";
 
-	$styles = array(
-			'padding-top'        => isset($padding['top']) ? $padding['top'] : "",
-			'padding-left'       => isset($padding['left']) ? $padding['left'] : "",
-			'padding-right'      => isset($padding['right']) ? $padding['right'] : "",
-			'padding-bottom'     => isset($padding['bottom']) ? $padding['bottom'] : "",
-			'margin-top'         => !empty($margin['top']) ? $margin['top']  : "",
-			'margin-left'        => !empty($margin['left']) ? $margin['left']  : "",
-			'margin-right'       => !empty($margin['right']) ? $margin['right']  : "",
-			'margin-bottom'      => !empty($margin['bottom']) ? $margin['bottom']  : "",
-			'gap'                => $gap,
+	$styles = array_merge(
+		Ultimate_Blocks\includes\get_spacing_styles( $block_attrs ),
+		array( 'gap' => $gap )
 	);
 
 	return sprintf(

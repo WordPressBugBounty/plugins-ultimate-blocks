@@ -25,22 +25,28 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! function_exists( 'get_current_screen' ) ) {
 	require_once( ABSPATH . 'wp-admin/includes/screen.php' );
 }
+
+// The Font Awesome icon set is a large file, so it is loaded only when a block
+// (of this plugin or of Ultimate Blocks Pro) first draws an icon.
+spl_autoload_register(
+	function ( $class_name ) {
+		if ( 'Ultimate_Blocks_IconSet' === $class_name ) {
+			require_once __DIR__ . '/class-ultimate-blocks-icon-set.php';
+		}
+	}
+);
+/**
+ * The padding and margin CSS of a block as a string, with the margin always
+ * !important.
+ *
+ * @param array $attributes       Block attributes.
+ * @param bool  $paddingImportant Add !important to the padding too.
+ * @return string CSS declarations.
+ */
 function ub_get_spacing_styles( $attributes, $paddingImportant = false ) {
-	$padding = Ultimate_Blocks\includes\get_spacing_css( isset($attributes['padding']) ? $attributes['padding'] : array() );
-	$margin = Ultimate_Blocks\includes\get_spacing_css( isset($attributes['margin']) ? $attributes['margin'] : array() );
-
-	$styles = array(
-		'padding-top'        => isset($padding['top']) ? $padding['top'] . ($paddingImportant ? " !important" : "") : "",
-		'padding-left'       => isset($padding['left']) ? $padding['left'] . ($paddingImportant ? " !important" : "") : "",
-		'padding-right'      => isset($padding['right']) ? $padding['right'] . ($paddingImportant ? " !important" : "") : "",
-		'padding-bottom'     => isset($padding['bottom']) ? $padding['bottom'] . ($paddingImportant ? " !important" : "") : "",
-		'margin-top'         => !empty($margin['top']) ? $margin['top'] . " !important" : "",
-		'margin-left'        => !empty($margin['left']) ? $margin['left'] . " !important" : "",
-		'margin-right'       => !empty($margin['right']) ? $margin['right'] . " !important" : "",
-		'margin-bottom'      => !empty($margin['bottom']) ? $margin['bottom'] . " !important" : "",
+	return Ultimate_Blocks\includes\generate_css_string(
+		Ultimate_Blocks\includes\get_spacing_styles( $attributes, $paddingImportant, true )
 	);
-
-	return Ultimate_Blocks\includes\generate_css_string( $styles );
 }
 
 /**
@@ -72,23 +78,6 @@ function ub_check_is_gutenberg_page() {
  *
  * @since 1.0.0
  */
-
-function ub_update_css_version( $updated ) {
-	static $frontendStyleUpdated = false;
-	static $editorStyleUpdated = false;
-	if ( $updated === 'frontend' ) {
-		$frontendStyleUpdated = true;
-	} elseif ( $updated === 'editor' ) {
-		$editorStyleUpdated = true;
-	}
-
-	if ( $frontendStyleUpdated && $editorStyleUpdated ) {
-		update_option( 'ultimate_blocks_css_version', Ultimate_Blocks_Constants::plugin_version() );
-		$frontendStyleUpdated = false;
-		$editorStyleUpdated   = false;
-	}
-}
-
 function ub_load_assets() {
 	wp_register_style(
 			'ultimate_blocks-cgb-style-css', // Handle.
@@ -235,15 +224,101 @@ function ultimate_blocks_register_icon_library() {
 add_action( 'init', 'ultimate_blocks_register_icon_library' );
 
 /**
- * Enqueue assets which are important to be initialized before any version of plugin assets are.
+ * Register Font Awesome's solid and brand icon packs as a script of their own.
+ *
+ * Exposed as window.ultimateBlocks.fontAwesome. The editor scripts of this
+ * plugin and of Ultimate Blocks Pro list the handle as a dependency, so the
+ * packs load once. Ultimate Blocks Pro checks that this handle is registered to
+ * tell whether this plugin is recent enough for it.
+ *
  * @return void
  */
-function ultimate_blocks_priority_editor_assets() {
-	wp_enqueue_script( 'ultimate-blocks-priority-script',
-			trailingslashit( ULTIMATE_BLOCKS_URL ) . 'dist/priority.build.js', [ 'wp-blocks' ], ULTIMATE_BLOCKS_VERSION,
-			false );
+function ultimate_blocks_register_font_awesome() {
+	$asset_path = ULTIMATE_BLOCKS_PATH . 'dist/font-awesome.build.asset.php';
+	$asset      = file_exists( $asset_path )
+		? require $asset_path
+		: array(
+			'dependencies' => array(),
+			'version'      => ULTIMATE_BLOCKS_VERSION,
+		);
 
-	Editor_Data_Manager::get_instance()->attach_priority_data( [], 'ultimate-blocks-priority-script' );
+	wp_register_script(
+		'ultimate-blocks-font-awesome',
+		trailingslashit( ULTIMATE_BLOCKS_URL ) . 'dist/font-awesome.build.js',
+		$asset['dependencies'],
+		$asset['version'],
+		true
+	);
+}
+
+add_action( 'init', 'ultimate_blocks_register_font_awesome' );
+
+/**
+ * Legacy block names used by the post open in the editor.
+ *
+ * These old names are kept only so posts made with very old versions still
+ * open. They are registered with block API version 1, which makes WordPress log
+ * a deprecation warning for each of them on every editor load. In the post
+ * editor only the legacy blocks the post (or a synced pattern in it) uses are
+ * registered. Where the content is not known, such as the site editor or the
+ * widgets screen, every legacy block stays registered as before.
+ *
+ * @return string[]|string legacy block names, or "all"
+ */
+function ultimate_blocks_legacy_blocks_in_editor() {
+	$legacy_blocks = array(
+		'ub/button-block',
+		'ub/call-to-action',
+		'ub/content-filter',
+		'ub/content-filter-entry',
+		'ub/content-toggle',
+		'ub/content-toggle-panel',
+		'ub/feature-box',
+		'ub/icon-innerblock',
+		'ub/notification-box',
+		'ub/number-box',
+		'ub/star-rating',
+		'ub/tab',
+		'ub/tabbed-content',
+		'ub/table-of-contents',
+		'ub/testimonial-block',
+	);
+
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	$post   = get_post();
+
+	if ( ! $screen || 'post' !== $screen->base || ! $post ) {
+		return 'all';
+	}
+
+	// The post itself, plus the synced patterns it shows (two levels deep).
+	$content = $post->post_content;
+	$checked = array();
+	for ( $level = 0; $level < 2; $level++ ) {
+		if ( ! preg_match_all( '/<!--\s+wp:block\s+\{[^}]*"ref":(\d+)/', $content, $refs ) ) {
+			break;
+		}
+		foreach ( array_unique( $refs[1] ) as $ref ) {
+			if ( isset( $checked[ $ref ] ) ) {
+				continue;
+			}
+			$checked[ $ref ] = true;
+			$pattern         = get_post( (int) $ref );
+			if ( $pattern && 'wp_block' === $pattern->post_type ) {
+				$content .= $pattern->post_content;
+			}
+		}
+	}
+
+	$found = array();
+	foreach ( $legacy_blocks as $name ) {
+		// "wp:ub/tab" must not match "wp:ub/tab-block", so a space or "/" follows the name.
+		if ( preg_match( '#<!--\s+wp:' . preg_quote( $name, '#' ) . '[\s/]#', $content ) ) {
+			$found[] = $name;
+		}
+	}
+
+	return $found;
 }
 
 /**
@@ -261,8 +336,15 @@ function ultimate_blocks_cgb_editor_assets() {
 			'ultimate_blocks-cgb-block-js', // Handle.
 			plugins_url( '/dist/blocks.build.js', dirname( __FILE__ ) ),
 			// Block.build.js: We register the block here. Built with Webpack.
-			array( 'wp-blocks', 'wp-element', 'wp-components', 'wp-editor', 'wp-api', 'lodash', 'ultimate-blocks-icon-library' ), // Dependencies, defined above.
+			array( 'wp-blocks', 'wp-element', 'wp-components', 'wp-editor', 'wp-api', 'lodash', 'ultimate-blocks-icon-library', 'ultimate-blocks-font-awesome' ), // Dependencies, defined above.
 			Ultimate_Blocks_Constants::plugin_version(), true  // Version: latest version number.
+	);
+
+	// Legacy block types are registered only when the edited post uses them.
+	wp_add_inline_script(
+		'ultimate_blocks-cgb-block-js',
+		'window.ubLegacyBlocks = ' . wp_json_encode( ultimate_blocks_legacy_blocks_in_editor() ) . ';',
+		'before'
 	);
 
 	$extensions = get_option('ultimate_blocks_extensions');
@@ -301,9 +383,6 @@ function ultimate_blocks_register_editor_style() {
 }
 
 add_action( 'init', 'ultimate_blocks_register_editor_style' );
-
-// Hook: Editor assets.
-add_action( 'enqueue_block_editor_assets', 'ultimate_blocks_priority_editor_assets', 1 );
 
 // Hook: Editor assets.
 add_action( 'enqueue_block_editor_assets', 'ultimate_blocks_cgb_editor_assets' );

@@ -1,7 +1,7 @@
 //Import Icon
 import icon from "./icons/icon";
 import { useEffect } from "react";
-import { SpacingControl } from "../components";
+import { ColorSettings, SpacingControl } from "../components";
 import GenericStyleControl, {
 	createStyleClipboard,
 } from "$Inc/components/GenericStyleControl";
@@ -11,13 +11,12 @@ import { registerBlockType } from "@wordpress/blocks";
 import {
 	RichText,
 	InspectorControls,
-	PanelColorSettings,
 	useBlockProps,
 } from "@wordpress/block-editor";
 import { TextControl, RangeControl, PanelBody } from "@wordpress/components";
 import { useSelect } from "@wordpress/data";
-import { getParentBlock } from "../../common";
-import { generateStyles, getSpacingCss } from "../utils/styling-helpers";
+import { useUniqueBlockID } from "../../common";
+import { generateStyles, getSpacingStyles } from "../utils/styling-helpers";
 
 /**
  * Register: aa Gutenberg Block.
@@ -63,37 +62,23 @@ function ClickToTweet(props) {
 			setAttributes({ blockID: block.clientId }); //setting attributes via props.attributes is not working here
 		}
 	}, []);
-	useEffect(() => {
-		const rootBlock = getParentBlock(rootBlockClientId, "core/block");
-		if (!rootBlock) {
-			setAttributes({ blockID: block.clientId });
-		}
-	}, [block?.clientId]);
+	useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, setAttributes);
 
 	const styleClipboard = createStyleClipboard(
 		"ub_click_to_tweet_copied_style",
 		["tweetFontSize", "tweetColor", "borderColor", "padding", "margin"],
 	);
 	const blockProps = useBlockProps();
-	const paddingObj = getSpacingCss(padding);
-	const marginObj = getSpacingCss(margin);
 	const clickToTweetStyles = {
 		borderColor: borderColor,
-		paddingTop: paddingObj?.top,
-		paddingRight: paddingObj?.right,
-		paddingBottom: paddingObj?.bottom,
-		paddingLeft: paddingObj?.left,
-		marginTop: marginObj?.top,
-		marginRight: marginObj?.right,
-		marginBottom: marginObj?.bottom,
-		marginLeft: marginObj?.left,
+		...getSpacingStyles(padding, margin),
 	};
 	return (
 		<div {...blockProps}>
 			{isSelected && (
 				<>
 					<InspectorControls group="settings">
-						<PanelBody title={__("General")}>
+						<PanelBody title={__("Tweet", "ultimate-blocks")} initialOpen={true}>
 							<TextControl
 								label={__("X Username")}
 								placeholder="@"
@@ -102,38 +87,21 @@ function ClickToTweet(props) {
 							/>
 						</PanelBody>
 					</InspectorControls>
+					{/* Colors in the Styles tab's Color group, like the other blocks. They write
+					    the same tweetColor and borderColor attributes as before. */}
+					<InspectorControls group="color">
+						<ColorSettings
+							attrKey="tweetColor"
+							label={__("Tweet Color", "ultimate-blocks")}
+						/>
+						<ColorSettings
+							attrKey="borderColor"
+							label={__("Border Color", "ultimate-blocks")}
+						/>
+					</InspectorControls>
 					<InspectorControls group="styles">
-						<PanelBody title={__("General")}>
-							<RangeControl
-								label={__("Font Size")}
-								value={tweetFontSize}
-								onChange={(value) => setAttributes({ tweetFontSize: value })}
-								min={10}
-								max={200}
-								beforeIcon="editor-textcolor"
-								allowReset
-							/>
-						</PanelBody>
-						<PanelBody title={__("Colors")} initialOpen={false}>
-							<PanelColorSettings
-								title={__("Color Scheme")}
-								initialOpen={false}
-								colorSettings={[
-									{
-										value: tweetColor,
-										onChange: (tweetColor) => setAttributes({ tweetColor }),
-										label: __("Tweet Color"),
-									},
-									{
-										value: borderColor,
-										onChange: (borderColor) => setAttributes({ borderColor }),
-										label: __("Border Color"),
-									},
-								]}
-							/>
-						</PanelBody>
 						<PanelBody
-							title={__("Dimension Settings", "ultimate-blocks")}
+							title={__("Dimensions", "ultimate-blocks")}
 							initialOpen={false}
 						>
 							<SpacingControl
@@ -146,6 +114,17 @@ function ClickToTweet(props) {
 								showByDefault
 								attrKey="margin"
 								label={__("Margin", "ultimate-blocks")}
+							/>
+						</PanelBody>
+						<PanelBody title={__("Font size", "ultimate-blocks")} initialOpen={false}>
+							<RangeControl
+								label={__("Font Size")}
+								value={tweetFontSize}
+								onChange={(value) => setAttributes({ tweetFontSize: value })}
+								min={10}
+								max={200}
+								beforeIcon="editor-textcolor"
+								allowReset
 							/>
 						</PanelBody>
 					</InspectorControls>

@@ -8,7 +8,7 @@ import {
 	version_1_1_5,
 	updateFrom,
 } from "./oldVersions";
-import { removeFromArray, getParentBlock } from "../../common";
+import { removeFromArray, useUniqueBlockID } from "../../common";
 import { useEffect, useState } from "react";
 import registerPluginBlock from "$Inc/registerPluginBlock";
 import {
@@ -550,12 +550,7 @@ function ReviewMain(props) {
 				return descriptionAlign;
 		}
 	};
-	useEffect(() => {
-		const rootBlock = getParentBlock(rootBlockClientId, "core/block");
-		if (!rootBlock) {
-			setAttributes({ blockID: block.clientId });
-		}
-	}, [block?.clientId]);
+	useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, setAttributes);
 
 	useEffect(() => {
 		const initialAttributes = {};
@@ -851,7 +846,7 @@ function ReviewMain(props) {
 			<ul className="ub_review_cuisine_list">
 				{Array.isArray(cuisines) && cuisines.length > 0 ? (
 					cuisines.map((c, i) => (
-						<li>
+						<li key={i}>
 							{c}
 							<span
 								className="dashicons dashicons-dismiss"
@@ -1030,17 +1025,19 @@ function ReviewMain(props) {
 							});
 						}}
 					/>
-					{setEventEndDate && [
-						<h3>{__("Event end date")}</h3>,
-						<DatePicker
-							currentDate={eventEndDate * 1000}
-							onChange={(newDate) =>
-								setAttributes({
-									eventEndDate: Math.floor(Date.parse(newDate) / 1000),
-								})
-							}
-						/>,
-					]}
+					{setEventEndDate && (
+						<>
+							<h3>{__("Event end date")}</h3>
+							<DatePicker
+								currentDate={eventEndDate * 1000}
+								onChange={(newDate) =>
+									setAttributes({
+										eventEndDate: Math.floor(Date.parse(newDate) / 1000),
+									})
+								}
+							/>
+						</>
+					)}
 					<PanelBody title={__("Event venue")} initialOpen>
 						<Button
 							icon="admin-home"
@@ -1135,7 +1132,7 @@ function ReviewMain(props) {
 						}))}
 						onChange={(identifierType) => setAttributes({ identifierType })}
 					/>
-					<PanelBody title={__("Shipping Details")} initialOpen={false}>
+					<PanelBody title={__("Shipping details", "ultimate-blocks")} initialOpen={false}>
 						<ToggleControl
 							label={__("Enable shipping details")}
 							checked={enableShippingDetails}
@@ -1184,7 +1181,7 @@ function ReviewMain(props) {
 							</>
 						)}
 					</PanelBody>
-					<PanelBody title={__("Return Policy")} initialOpen={false}>
+					<PanelBody title={__("Return policy", "ultimate-blocks")} initialOpen={false}>
 						<ToggleControl
 							label={__("Enable return policy")}
 							checked={enableReturnPolicy}
@@ -1511,7 +1508,7 @@ function ReviewMain(props) {
 				{isSelected && (
 					<>
 						<InspectorControls group="settings">
-							<PanelBody title={__("Layout", "ultimate-blocks")}>
+							<PanelBody title={__("Layout", "ultimate-blocks")} initialOpen={true}>
 								<ToggleGroupControl
 									__next40pxDefaultSize
 									__nextHasNoMarginBottom
@@ -1554,7 +1551,7 @@ function ReviewMain(props) {
 									/>
 								)}
 							</PanelBody>
-							<PanelBody title={__("Rating Format")}>
+							<PanelBody title={__("Rating format", "ultimate-blocks")} initialOpen={false}>
 								<RadioControl
 									selected={valueType}
 									options={[
@@ -1641,8 +1638,104 @@ function ReviewMain(props) {
 									)}
 								</p>
 							</PanelBody>
+							<PanelBody title={__("Content", "ultimate-blocks")} initialOpen={false}>
+								<PanelRow>
+									<label htmlFor="ub-review-summary-toggle">
+										{__("Use review summary")}
+									</label>
+									<FormToggle
+										id="ub-review-summary-toggle"
+										label={__("Use review summary")}
+										checked={useSummary}
+										onChange={() =>
+											setAttributes({
+												useSummary: !useSummary,
+											})
+										}
+									/>
+								</PanelRow>
+								{!(
+									enableReviewSchema &&
+									(itemType === "Movie" || itemSubtype === "VideoObject")
+								) && (
+									//images are required for these item types and optional for the rest
+									<PanelRow>
+										<label htmlFor="ub-review-image-toggle">
+											{__("Enable review image")}
+										</label>
+										<FormToggle
+											id="ub-review-image-toggle"
+											label={__("Enable review image")}
+											checked={enableImage}
+											onChange={() =>
+												setAttributes({
+													enableImage: !enableImage,
+												})
+											}
+										/>
+									</PanelRow>
+								)}
+								{enableImage && (
+									<>
+										{/* TextControl keeps the field inside the sidebar; the bare
+										    number input was wider than the panel and added a scroll bar. */}
+										<TextControl
+											type="number"
+											label={__("Image size")}
+											value={imageSize}
+											onChange={(value) =>
+												setAttributes({
+													imageSize: Number(value),
+												})
+											}
+										/>
+										<SelectControl
+											label={__("Image position")}
+											value={imgPosition}
+											onChange={(imgPosition) =>
+												setAttributes({
+													imgPosition,
+												})
+											}
+											options={[
+												"left",
+												"right",
+												...(enableDescription ? ["top", "bottom"] : []),
+											].map((a) => ({
+												label: __(a),
+												value: a,
+											}))}
+										/>
+									</>
+								)}
+								{(!enableReviewSchema || itemType !== "Course") && (
+									<PanelRow>
+										<label htmlFor="ub-review-description-toggle">
+											{__("Enable review description")}
+										</label>
+										<FormToggle
+											id="ub-review-description-toggle"
+											label={__("Enable review description")}
+											checked={enableDescription}
+											onChange={() => {
+												setAttributes({
+													enableDescription: !enableDescription,
+												});
+												if (
+													!enableDescription &&
+													["top", "bottom"].includes(imgPosition)
+												) {
+													setAttributes({
+														imgPosition: "right",
+													});
+												}
+											}}
+										/>
+									</PanelRow>
+								)}
+							</PanelBody>
 
-							<PanelBody title={__("CTA Button")} initialOpen={false}>
+							<PanelBody title={__("Call to action", "ultimate-blocks")} initialOpen={false}>
 								<PanelRow>
 									<label htmlFor="ub-review-cta-enable">{__("Enable")}</label>
 									<FormToggle
@@ -1672,427 +1765,13 @@ function ReviewMain(props) {
 									</>
 								)}
 							</PanelBody>
-							<PanelBody title={__("Review Schema")} initialOpen={false}>
-								<PanelRow>
-									<label htmlFor="ub-review-schema-toggle">
-										{__("Enable review schema")}
-									</label>
-									<FormToggle
-										id="ub-review-schema-toggle"
-										label={__("Enable review schema")}
-										checked={enableReviewSchema}
-										onChange={() => {
-											let newAttributes = {
-												enableReviewSchema: !enableReviewSchema,
-											};
-											if (enableReviewSchema) {
-												newAttributes = Object.assign(newAttributes, {
-													enableImage: false,
-													enableDescription: false,
-												});
-											}
-											setAttributes(newAttributes);
-										}}
-									/>
-								</PanelRow>
-								<PanelRow>
-									<label htmlFor="ub-review-summary-toggle">
-										{__("Use review summary")}
-									</label>
-									<FormToggle
-										id="ub-review-summary-toggle"
-										label={__("Use review summary")}
-										checked={useSummary}
-										onChange={() =>
-											setAttributes({
-												useSummary: !useSummary,
-											})
-										}
-									/>
-								</PanelRow>
-								{enableReviewSchema && (
-									<>
-										<SelectControl
-											label={__("Item type")}
-											value={itemType}
-											onChange={(itemType) => {
-												setAttributes({ itemType });
-												if (itemType === "Movie") {
-													setAttributes({
-														enableImage: true,
-													});
-												}
-												if (itemType === "Course") {
-													setAttributes({
-														enableDescription: true,
-													});
-												}
-												if (
-													!subtypeCategories.hasOwnProperty(itemType) ||
-													!subtypeCategories[itemType].includes(itemSubtype)
-												) {
-													setAttributes({
-														itemSubtype: "",
-														itemSubsubtype: "",
-													});
-												}
-											}}
-											options={[
-												"Book",
-												"Course",
-												"CreativeWorkSeason",
-												"CreativeWorkSeries",
-												"Episode",
-												"Event",
-												"Game",
-												"LocalBusiness",
-												"MediaObject",
-												"Movie",
-												"MusicPlaylist",
-												"MusicRecording",
-												"Organization",
-												"Product",
-												"SoftwareApplication",
-											].map((a) => ({
-												label: a,
-												value: a,
-											}))}
-										/>
-										{itemType === "Product" && (
-											<>
-												<PanelRow>
-													<label htmlFor="ub-review-product-review-toggle">
-														{__("Include review", "ultimate-blocks")}
-													</label>
-													<FormToggle
-														id="ub-review-product-review-toggle"
-														label={__("Include review", "ultimate-blocks")}
-														checked={enableProductReview}
-														onChange={() =>
-															setAttributes({
-																enableProductReview: !enableProductReview,
-															})
-														}
-													/>
-												</PanelRow>
-												<PanelRow>
-													<label htmlFor="ub-review-aggregate-rating-toggle">
-														{__("Include aggregate rating", "ultimate-blocks")}
-													</label>
-													<FormToggle
-														id="ub-review-aggregate-rating-toggle"
-														label={__(
-															"Include aggregate rating",
-															"ultimate-blocks",
-														)}
-														checked={enableAggregateRating}
-														onChange={() =>
-															setAttributes({
-																enableAggregateRating: !enableAggregateRating,
-															})
-														}
-													/>
-												</PanelRow>
-												<p className="ub-review-schema-hint">
-													{__(
-														"Google reports the review and the aggregate rating as separate items, so turning both on doubles the item count reported for the page.",
-														"ultimate-blocks",
-													)}
-												</p>
-											</>
-										)}
-										{subtypeCategories.hasOwnProperty(itemType) && (
-											<SelectControl
-												label={__("Item subtype")}
-												value={itemSubtype}
-												onChange={(itemSubtype) => {
-													setAttributes({
-														itemSubtype,
-													});
-													if (itemSubtype === "VideoObject") {
-														setAttributes({
-															enableImage: true,
-														});
-													}
-													if (
-														!subsubtypes.hasOwnProperty(itemSubtype) ||
-														!subsubtypes[itemSubtype].includes(itemSubsubtype)
-													) {
-														setAttributes({
-															itemSubsubtype: "",
-														});
-													}
-												}}
-												options={["", ...subtypeCategories[itemType]].map(
-													(a) => ({
-														label: a,
-														value: a,
-													}),
-												)}
-											/>
-										)}
-										{subsubtypes.hasOwnProperty(itemSubtype) && (
-											<SelectControl
-												label={__("Item subsubtype")}
-												value={itemSubsubtype}
-												onChange={(itemSubsubtype) =>
-													setAttributes({
-														itemSubsubtype,
-													})
-												}
-												options={["", ...subsubtypes[itemSubtype]].map((a) => ({
-													label: a,
-													value: a,
-												}))}
-											/>
-										)}
-									</>
-								)}
-								<>
-									{!(
-										enableReviewSchema &&
-										(itemType === "Movie" || itemSubtype === "VideoObject")
-									) && (
-										//images are required for these item types and optional for the rest
-										<PanelRow>
-											<label htmlFor="ub-review-image-toggle">
-												{__("Enable review image")}
-											</label>
-											<FormToggle
-												id="ub-review-image-toggle"
-												label={__("Enable review image")}
-												checked={enableImage}
-												onChange={() =>
-													setAttributes({
-														enableImage: !enableImage,
-													})
-												}
-											/>
-										</PanelRow>
-									)}
-									{enableImage && (
-										<>
-											<PanelRow>
-												<label>{__("Image size")}</label>
-												<input
-													type="number"
-													value={imageSize}
-													onChange={(e) =>
-														setAttributes({
-															imageSize: Number(e.target.value),
-														})
-													}
-												/>
-											</PanelRow>
-											<PanelRow>
-												<label>{__("Image position")}</label>
-												<SelectControl
-													value={imgPosition}
-													onChange={(imgPosition) =>
-														setAttributes({
-															imgPosition,
-														})
-													}
-													options={[
-														"left",
-														"right",
-														...(enableDescription ? ["top", "bottom"] : []),
-													].map((a) => ({
-														label: __(a),
-														value: a,
-													}))}
-												/>
-											</PanelRow>
-										</>
-									)}
-									{(!enableReviewSchema || itemType !== "Course") && (
-										<PanelRow>
-											<label htmlFor="ub-review-description-toggle">
-												{__("Enable review description")}
-											</label>
-											<FormToggle
-												id="ub-review-description-toggle"
-												label={__("Enable review description")}
-												checked={enableDescription}
-												onChange={() => {
-													setAttributes({
-														enableDescription: !enableDescription,
-													});
-													if (
-														!enableDescription &&
-														["top", "bottom"].includes(imgPosition)
-													) {
-														setAttributes({
-															imgPosition: "right",
-														});
-													}
-												}}
-											/>
-										</PanelRow>
-									)}
-								</>
-								{enableReviewSchema && (
-									<>
-										{itemTypeExtras}
-										<TextControl
-											label={__("Review publisher")}
-											value={reviewPublisher}
-											onChange={(reviewPublisher) =>
-												setAttributes({ reviewPublisher })
-											}
-										/>
-										<p>{__("Review publication date")}</p>
-										<DatePicker
-											currentDate={reviewPublicationDate * 1000}
-											onChange={(newDate) =>
-												setAttributes({
-													reviewPublicationDate: Math.floor(
-														Date.parse(newDate) / 1000,
-													),
-												})
-											}
-										/>
-										{["Event", "Product", "SoftwareApplication"].includes(
-											itemType,
-										) && (
-											<PanelBody title={__("Offer")}>
-												<SelectControl
-													label={__("Offer Type")}
-													value={offerType}
-													options={["Offer", "Aggregate Offer"].map((a) => ({
-														label: __(a),
-														value: a.replace(" ", ""),
-													}))}
-													onChange={(offerType) =>
-														setAttributes({
-															offerType,
-														})
-													}
-												/>
-												<TextControl
-													label={__("Offer Currency")}
-													value={offerCurrency}
-													onChange={(offerCurrency) =>
-														setAttributes({
-															offerCurrency,
-														})
-													}
-												/>
-												{offerType === "Offer" ? (
-													<>
-														<TextControl
-															label={__("Offer Price")}
-															value={offerPriceRaw}
-															onChange={(val) => {
-																if (!isNaN(Number(val))) {
-																	setAttributes({
-																		offerPrice: Number(val),
-																	});
-																	setOfferPriceRaw(val);
-																}
-															}}
-														/>
-														<SelectControl
-															label={__("Offer Status")}
-															value={offerStatus}
-															options={[
-																"Discontinued",
-																"In Stock",
-																"In Store Only",
-																"Limited Availability",
-																"Online Only",
-																"Out Of Stock",
-																"Pre Order",
-																"Pre Sale",
-																"Sold Out",
-															].map((a) => ({
-																label: __(a),
-																value: a.replace(/ /g, ""),
-															}))}
-															onChange={(offerStatus) =>
-																setAttributes({
-																	offerStatus,
-																})
-															}
-														/>
-														<ToggleControl
-															label={__("Offer expiration")}
-															checked={offerExpiry > 0}
-															onChange={() =>
-																setAttributes({
-																	offerExpiry: offerExpiry
-																		? 0
-																		: 60 *
-																			(10080 + Math.ceil(Date.now() / 60000)), //default to one week from Date.now() when enabled
-																})
-															}
-														/>
-														{offerExpiry > 0 && (
-															<DatePicker
-																currentDate={offerExpiry * 1000}
-																onChange={(newDate) =>
-																	setAttributes({
-																		offerExpiry: Math.floor(
-																			Date.parse(newDate) / 1000,
-																		),
-																	})
-																}
-															/>
-														)}
-													</>
-												) : (
-													<>
-														<TextControl
-															label={__("Offer Count")}
-															value={offerCount}
-															onChange={(val) =>
-																setAttributes({
-																	offerCount: Number(val),
-																})
-															}
-														/>
-														<TextControl
-															label={__(
-																`Lowest Available Price (${offerCurrency})`,
-															)}
-															value={offerLowPriceRaw}
-															onChange={(val) => {
-																if (!isNaN(val)) {
-																	setOfferLowPriceRaw(val);
-																	setAttributes({
-																		offerLowPrice: Number(val),
-																	});
-																}
-															}}
-														/>
-														<TextControl
-															label={__(
-																`Highest Available Price (${offerCurrency})`,
-															)}
-															value={offerHighPriceRaw}
-															onChange={(val) => {
-																if (!isNaN(val)) {
-																	setOfferHighPriceRaw(val);
-																	setAttributes({
-																		offerHighPrice: Number(val),
-																	});
-																}
-															}}
-														/>
-													</>
-												)}
-											</PanelBody>
-										)}
-									</>
-								)}
-							</PanelBody>
 						</InspectorControls>
 						<InspectorControls group="styles">
-							<PanelBody title={__("Colors")}>
+							<PanelBody title={__("Color", "ultimate-blocks")}>
 								{proColorControls && proColorControls}
 								{valueType === "star" ? (
 									<PanelColorSettings
-										title={__("Star Colors")}
+										title={__("Star colors", "ultimate-blocks")}
 										initialOpen={true}
 										colorSettings={[
 											{
@@ -2123,7 +1802,7 @@ function ReviewMain(props) {
 									/>
 								) : (
 									<PanelColorSettings
-										title={__("Percentage Bar Colors")}
+										title={__("Percentage bar colors", "ultimate-blocks")}
 										colorSettings={[
 											{
 												value: activePercentBarColor,
@@ -2147,7 +1826,7 @@ function ReviewMain(props) {
 								{prosConsColorProvides && prosConsColorProvides}
 							</PanelBody>
 							<PanelBody
-								title={__("Dimension Settings", "ultimate-blocks")}
+								title={__("Dimensions", "ultimate-blocks")}
 								initialOpen={false}
 							>
 								<SpacingControl
@@ -2186,7 +1865,7 @@ function ReviewMain(props) {
 						{editable !== "" && (
 							<ToolbarGroup>
 								{["left", "center", "right", "justify"].map((a) => (
-									<ToolbarButton
+									<ToolbarButton key={a}
 										icon={`editor-${a === "justify" ? a : "align" + a}`}
 										label={__(
 											(a !== "justify" ? "Align " : "") +
@@ -2294,6 +1973,328 @@ function ReviewMain(props) {
 					{prosCons && prosCons}
 					{reviewExtras && reviewExtras}
 				</ReviewBody>
+				{isSelected && (
+					// Rendered after ReviewBody so that the pro panels (pros and cons,
+					// best for and specs) come before it and the schema panel stays last.
+					<InspectorControls group="settings">
+						<PanelBody title={__("Review schema", "ultimate-blocks")} initialOpen={false}>
+							<PanelRow>
+								<label htmlFor="ub-review-schema-toggle">
+									{__("Enable review schema")}
+								</label>
+								<FormToggle
+									id="ub-review-schema-toggle"
+									label={__("Enable review schema")}
+									checked={enableReviewSchema}
+									onChange={() => {
+										let newAttributes = {
+											enableReviewSchema: !enableReviewSchema,
+										};
+										if (enableReviewSchema) {
+											newAttributes = Object.assign(newAttributes, {
+												enableImage: false,
+												enableDescription: false,
+											});
+										}
+										setAttributes(newAttributes);
+									}}
+								/>
+							</PanelRow>
+							{enableReviewSchema && (
+								<>
+									<SelectControl
+										label={__("Item type")}
+										value={itemType}
+										onChange={(itemType) => {
+											setAttributes({ itemType });
+											if (itemType === "Movie") {
+												setAttributes({
+													enableImage: true,
+												});
+											}
+											if (itemType === "Course") {
+												setAttributes({
+													enableDescription: true,
+												});
+											}
+											if (
+												!subtypeCategories.hasOwnProperty(itemType) ||
+												!subtypeCategories[itemType].includes(itemSubtype)
+											) {
+												setAttributes({
+													itemSubtype: "",
+													itemSubsubtype: "",
+												});
+											}
+										}}
+										options={[
+											"Book",
+											"Course",
+											"CreativeWorkSeason",
+											"CreativeWorkSeries",
+											"Episode",
+											"Event",
+											"Game",
+											"LocalBusiness",
+											"MediaObject",
+											"Movie",
+											"MusicPlaylist",
+											"MusicRecording",
+											"Organization",
+											"Product",
+											"SoftwareApplication",
+										].map((a) => ({
+											label: a,
+											value: a,
+										}))}
+									/>
+									{itemType === "Product" && (
+										<>
+											<PanelRow>
+												<label htmlFor="ub-review-product-review-toggle">
+													{__("Include review", "ultimate-blocks")}
+												</label>
+												<FormToggle
+													id="ub-review-product-review-toggle"
+													label={__("Include review", "ultimate-blocks")}
+													checked={enableProductReview}
+													onChange={() =>
+														setAttributes({
+															enableProductReview: !enableProductReview,
+														})
+													}
+												/>
+											</PanelRow>
+											<PanelRow>
+												<label htmlFor="ub-review-aggregate-rating-toggle">
+													{__("Include aggregate rating", "ultimate-blocks")}
+												</label>
+												<FormToggle
+													id="ub-review-aggregate-rating-toggle"
+													label={__(
+														"Include aggregate rating",
+														"ultimate-blocks",
+													)}
+													checked={enableAggregateRating}
+													onChange={() =>
+														setAttributes({
+															enableAggregateRating: !enableAggregateRating,
+														})
+													}
+												/>
+											</PanelRow>
+											<p className="ub-review-schema-hint">
+												{__(
+													"Google reports the review and the aggregate rating as separate items, so turning both on doubles the item count reported for the page.",
+													"ultimate-blocks",
+												)}
+											</p>
+										</>
+									)}
+									{subtypeCategories.hasOwnProperty(itemType) && (
+										<SelectControl
+											label={__("Item subtype")}
+											value={itemSubtype}
+											onChange={(itemSubtype) => {
+												setAttributes({
+													itemSubtype,
+												});
+												if (itemSubtype === "VideoObject") {
+													setAttributes({
+														enableImage: true,
+													});
+												}
+												if (
+													!subsubtypes.hasOwnProperty(itemSubtype) ||
+													!subsubtypes[itemSubtype].includes(itemSubsubtype)
+												) {
+													setAttributes({
+														itemSubsubtype: "",
+													});
+												}
+											}}
+											options={["", ...subtypeCategories[itemType]].map(
+												(a) => ({
+													label: a,
+													value: a,
+												}),
+											)}
+										/>
+									)}
+									{subsubtypes.hasOwnProperty(itemSubtype) && (
+										<SelectControl
+											label={__("Item subsubtype")}
+											value={itemSubsubtype}
+											onChange={(itemSubsubtype) =>
+												setAttributes({
+													itemSubsubtype,
+												})
+											}
+											options={["", ...subsubtypes[itemSubtype]].map((a) => ({
+												label: a,
+												value: a,
+											}))}
+										/>
+									)}
+								</>
+							)}
+							{enableReviewSchema && (
+								<>
+									{itemTypeExtras}
+									<TextControl
+										label={__("Review publisher")}
+										value={reviewPublisher}
+										onChange={(reviewPublisher) =>
+											setAttributes({ reviewPublisher })
+										}
+									/>
+									<p>{__("Review publication date")}</p>
+									<DatePicker
+										currentDate={reviewPublicationDate * 1000}
+										onChange={(newDate) =>
+											setAttributes({
+												reviewPublicationDate: Math.floor(
+													Date.parse(newDate) / 1000,
+												),
+											})
+										}
+									/>
+									{["Event", "Product", "SoftwareApplication"].includes(
+										itemType,
+									) && (
+										<PanelBody title={__("Offer")}>
+											<SelectControl
+												label={__("Offer Type")}
+												value={offerType}
+												options={["Offer", "Aggregate Offer"].map((a) => ({
+													label: __(a),
+													value: a.replace(" ", ""),
+												}))}
+												onChange={(offerType) =>
+													setAttributes({
+														offerType,
+													})
+												}
+											/>
+											<TextControl
+												label={__("Offer Currency")}
+												value={offerCurrency}
+												onChange={(offerCurrency) =>
+													setAttributes({
+														offerCurrency,
+													})
+												}
+											/>
+											{offerType === "Offer" ? (
+												<>
+													<TextControl
+														label={__("Offer Price")}
+														value={offerPriceRaw}
+														onChange={(val) => {
+															if (!isNaN(Number(val))) {
+																setAttributes({
+																	offerPrice: Number(val),
+																});
+																setOfferPriceRaw(val);
+															}
+														}}
+													/>
+													<SelectControl
+														label={__("Offer Status")}
+														value={offerStatus}
+														options={[
+															"Discontinued",
+															"In Stock",
+															"In Store Only",
+															"Limited Availability",
+															"Online Only",
+															"Out Of Stock",
+															"Pre Order",
+															"Pre Sale",
+															"Sold Out",
+														].map((a) => ({
+															label: __(a),
+															value: a.replace(/ /g, ""),
+														}))}
+														onChange={(offerStatus) =>
+															setAttributes({
+																offerStatus,
+															})
+														}
+													/>
+													<ToggleControl
+														label={__("Offer expiration")}
+														checked={offerExpiry > 0}
+														onChange={() =>
+															setAttributes({
+																offerExpiry: offerExpiry
+																	? 0
+																	: 60 *
+																		(10080 + Math.ceil(Date.now() / 60000)), //default to one week from Date.now() when enabled
+															})
+														}
+													/>
+													{offerExpiry > 0 && (
+														<DatePicker
+															currentDate={offerExpiry * 1000}
+															onChange={(newDate) =>
+																setAttributes({
+																	offerExpiry: Math.floor(
+																		Date.parse(newDate) / 1000,
+																	),
+																})
+															}
+														/>
+													)}
+												</>
+											) : (
+												<>
+													<TextControl
+														label={__("Offer Count")}
+														value={offerCount}
+														onChange={(val) =>
+															setAttributes({
+																offerCount: Number(val),
+															})
+														}
+													/>
+													<TextControl
+														label={__(
+															`Lowest Available Price (${offerCurrency})`,
+														)}
+														value={offerLowPriceRaw}
+														onChange={(val) => {
+															if (!isNaN(val)) {
+																setOfferLowPriceRaw(val);
+																setAttributes({
+																	offerLowPrice: Number(val),
+																});
+															}
+														}}
+													/>
+													<TextControl
+														label={__(
+															`Highest Available Price (${offerCurrency})`,
+														)}
+														value={offerHighPriceRaw}
+														onChange={(val) => {
+															if (!isNaN(val)) {
+																setOfferHighPriceRaw(val);
+																setAttributes({
+																	offerHighPrice: Number(val),
+																});
+															}
+														}}
+													/>
+												</>
+											)}
+										</PanelBody>
+									)}
+								</>
+							)}
+						</PanelBody>
+					</InspectorControls>
+				)}
 			</WrapperContextTag>
 		</div>
 	);

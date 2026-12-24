@@ -15,19 +15,7 @@ function ub_render_progress_bar_block($attributes, $block_content, $block){
 	$percentage_position = $attributes['percentagePosition'];
 	$text_position = isset($attributes['textPosition']) ? $attributes['textPosition'] : 'top';
 
-	$padding = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['padding']) ? $block_attrs['padding'] : array() );
-	$margin = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['margin']) ? $block_attrs['margin'] : array() );
-
-	$wrapper_styles = [
-		'padding-top'      => isset($padding['top']) ? esc_attr($padding['top']) : "",
-		'padding-right'    => isset($padding['right']) ? esc_attr($padding['right']) : "",
-		'padding-bottom'   => isset($padding['bottom']) ? esc_attr($padding['bottom']) : "",
-		'padding-left'     => isset($padding['left']) ? esc_attr($padding['left']) : "",
-		'margin-top'       => isset($margin['top']) ? esc_attr($margin['top'])  : "",
-		'margin-right'     => isset($margin['left']) ? esc_attr($margin['left'])  : "",
-		'margin-bottom'    => isset($margin['right']) ? esc_attr($margin['right'])  : "",
-		'margin-left'      => isset($margin['bottom']) ? esc_attr($margin['bottom'])  : "",
-	];
+	$wrapper_styles = Ultimate_Blocks\includes\get_spacing_styles( $block_attrs );
 	$label_styles = array(
 		'width' => isset($attributes['percentage']) ? $attributes['percentage'] . '%' : '100%',
 		'color' => isset($attributes['labelColor']) ? $attributes['labelColor'] : 'inherit'

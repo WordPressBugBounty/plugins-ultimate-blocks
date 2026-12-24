@@ -40,8 +40,8 @@ export const blockControls = (props) => {
 			<ToolbarGroup>
 				{["left", "center", "right", "justify"]
 					.slice(0, editable.indexOf("title") > -1 ? 3 : 4)
-					.map((a) => (
-						<ToolbarButton
+					.map((a, index) => (
+						<ToolbarButton key={index}
 							icon={`editor-${a === "justify" ? a : "align" + a}`}
 							label={__(
 								(a !== "justify" ? "Align " : "") +

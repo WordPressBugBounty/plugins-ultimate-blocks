@@ -10,6 +10,25 @@ import initialState from "$Stores/settings-menu/initialState";
 import pluginStatusSlice from "$Stores/settings-menu/slices/pluginStatus";
 
 /**
+ * Whether deepmerge may copy a value into the merged state.
+ *
+ * deepmerge leaves React elements (the block icons) alone only when they carry
+ * React 18's element marker. React 19 marks them differently, so deepmerge
+ * copied each icon as a plain object, the copy lost React's own bookkeeping and
+ * rendering it logged "Each child in a list should have a unique key prop".
+ * isValidElement knows the marker of whichever React WordPress loads.
+ *
+ * @param {*} value value to merge
+ * @return {boolean} true to merge it, false to keep it as it is
+ */
+const isMergeableObject = (value) =>
+	value !== null &&
+	typeof value === "object" &&
+	!React.isValidElement(value) &&
+	!(value instanceof RegExp) &&
+	!(value instanceof Date);
+
+/**
  * Prepare data for pro only block upsells.
  *
  * @param {Object} proOnlyBlockList pro only block list
@@ -188,7 +207,9 @@ function createStore() {
 	};
 
 	// merge with default store state
-	preloadedState = deepmerge(initialState, preloadedState);
+	preloadedState = deepmerge(initialState, preloadedState, {
+		isMergeableObject,
+	});
 
 	return configureStore({
 		reducer: {

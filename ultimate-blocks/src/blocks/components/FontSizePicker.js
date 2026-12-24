@@ -17,7 +17,8 @@ function CustomFontSizePicker({
 }) {
 	const { clientId } = useBlockEditContext();
 	const attributes = useSelect(
-		(select) => select("core/block-editor").getSelectedBlock().attributes,
+		(select) => select("core/block-editor").getBlockAttributes(clientId),
+		[clientId],
 	);
 	const { fontSizes } = useSelect((select) => {
 		return {
@@ -45,7 +46,11 @@ function CustomFontSizePicker({
 					setAttributes({ [attrKey]: "" });
 				}}
 			>
-				<BaseControl label={label} className="ub-show-custom-label">
+				<BaseControl
+					__nextHasNoMarginBottom
+					label={label}
+					className="ub-show-custom-label"
+				>
 					<FontSizePicker
 						withReset={withReset}
 						size="__unstable-large"

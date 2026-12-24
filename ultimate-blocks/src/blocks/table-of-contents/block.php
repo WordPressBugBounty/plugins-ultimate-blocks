@@ -76,7 +76,10 @@ function ub_render_table_of_contents_block($attributes, $_, $block){
                 }
                 else{
                     if(isset($item['blockName']) && 'ub/advanced-heading' === $item['blockName']){
-                        $anchor = '#ub-advanced-heading-' . $item["clientId"];
+                        // Newer links keep the heading's blockID, which its id is built from; older
+                        // ones only have the clientId, which matched the blockID when they were saved.
+                        $heading_id = ! empty( $item['blockID'] ) ? $item['blockID'] : $item['clientId'];
+                        $anchor = '#ub-advanced-heading-' . $heading_id;
                     } else {
                         $anchor = '#' . $item["anchor"];
                     }
@@ -163,19 +166,7 @@ function ub_render_table_of_contents_block($attributes, $_, $block){
 		$classes[] = 'ub_table-of-contents-collapsed';
 	}
 
-	$padding = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['padding']) ? $block_attrs['padding'] : array() );
-	$margin  = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['margin']) ? $block_attrs['margin'] : array() );
-
-	$styles = array(
-			'padding-top'        => isset($padding['top']) ? $padding['top'] : "",
-			'padding-left'       => isset($padding['left']) ? $padding['left'] : "",
-			'padding-right'      => isset($padding['right']) ? $padding['right'] : "",
-			'padding-bottom'     => isset($padding['bottom']) ? $padding['bottom'] : "",
-			'margin-top'         => !empty($margin['top']) ? $margin['top']  : "",
-			'margin-left'        => !empty($margin['left']) ? $margin['left']  : "",
-			'margin-right'       => !empty($margin['right']) ? $margin['right']  : "",
-			'margin-bottom'      => !empty($margin['bottom']) ? $margin['bottom']  : "",
-	);
+	$styles = Ultimate_Blocks\includes\get_spacing_styles( $block_attrs );
 	// Add border styles if set
 	if (!empty($block_attrs['border'])) {
 		$border_css = Ultimate_Blocks\includes\get_border_css($block_attrs['border']);

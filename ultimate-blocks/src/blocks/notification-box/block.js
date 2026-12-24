@@ -1,3 +1,4 @@
+import { registerLegacyBlockType } from "../utils/legacy-blocks";
 /**
  * BLOCK: ultimate-blocks
  *
@@ -44,7 +45,7 @@ import {
  * @return {?WPBlock}          The block, if it has been successfully
  *                             registered; otherwise `undefined`.
  */
-registerBlockType("ub/notification-box", {
+registerLegacyBlockType("ub/notification-box", {
 	title: __("Notification Box"),
 	icon: icon,
 	category: "ultimateblocks",
@@ -185,19 +186,21 @@ registerBlockType(metadata.name, {
 			props.setAttributes({ blockID: block.clientId });
 		}
 
-		return [
-			isSelected && blockControls(props),
-			<div {...blockProps} className={className}>
-				<button
-					onClick={() =>
-						replaceBlock(block.clientId, upgradeToStyledBox(attributes))
-					}
-				>
-					{upgradeButtonLabel}
-				</button>
-				{editorDisplay(props)}
-			</div>,
-		];
+		return (
+			<>
+				{isSelected && blockControls(props)}
+				<div {...blockProps} className={className}>
+					<button
+						onClick={() =>
+							replaceBlock(block.clientId, upgradeToStyledBox(attributes))
+						}
+					>
+						{upgradeButtonLabel}
+					</button>
+					{editorDisplay(props)}
+				</div>
+			</>
+		);
 	},
 	save: () => null,
 });

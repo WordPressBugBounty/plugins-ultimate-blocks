@@ -11,7 +11,7 @@ import icon from "./icons/icon";
 import { version_1_1_2 } from "./oldVersions";
 
 import { Fragment, useEffect } from "react";
-import { PanelColorSettings, useBlockProps } from "@wordpress/block-editor";
+import { useBlockProps } from "@wordpress/block-editor";
 
 import { __ } from "@wordpress/i18n";
 import { registerBlockType, createBlock } from "@wordpress/blocks";
@@ -27,17 +27,21 @@ import {
 	RangeControl,
 	SelectControl,
 } from "@wordpress/components";
-import { CustomToggleGroupControl, SpacingControl } from "../components";
+import {
+	ColorSettings,
+	CustomToggleGroupControl,
+	SpacingControl,
+} from "../components";
 import GenericStyleControl, {
 	createStyleClipboard,
 } from "$Inc/components/GenericStyleControl";
 import { useSelect } from "@wordpress/data";
-import { AVAILABLE_JUSTIFICATIONS, getParentBlock } from "../../common";
+import { AVAILABLE_JUSTIFICATIONS, useUniqueBlockID } from "../../common";
 import classNames from "classnames";
 import { isEmpty } from "lodash";
 import {
 	generateStyles,
-	getSpacingCss,
+	getSpacingStyles,
 	getSpacingPresetCssVar,
 } from "../utils/styling-helpers";
 
@@ -150,14 +154,7 @@ function DividerBlock(props) {
 				};
 
 	const styles = {
-		paddingTop: paddingObj?.top,
-		paddingRight: paddingObj?.right,
-		paddingBottom: paddingObj?.bottom,
-		paddingLeft: paddingObj?.left,
-		marginTop: marginObj?.top,
-		marginRight: marginObj?.right,
-		marginBottom: marginObj?.bottom,
-		marginLeft: marginObj?.left,
+		...getSpacingStyles(padding, margin),
 	};
 
 	const blockProps = useBlockProps({
@@ -174,14 +171,7 @@ function DividerBlock(props) {
 			setAttributes({ dividerWidth: `${width}%`, isWidthControlChanged: true });
 		}
 	}, []);
-	useEffect(() => {
-		const rootBlock = getParentBlock(rootBlockClientId, "core/block");
-		if (!rootBlock) {
-			setAttributes({ blockID: block.clientId });
-		}
-	}, [block?.clientId]);
-	const paddingObj = getSpacingCss(padding);
-	const marginObj = getSpacingCss(margin);
+	useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, setAttributes);
 
 	const borderName = orientation === "horizontal" ? "borderTop" : "borderLeft";
 
@@ -214,7 +204,7 @@ function DividerBlock(props) {
 			{isSelected && (
 				<Fragment>
 					<InspectorControls>
-						<PanelBody title={__("Line Settings")}>
+						<PanelBody title={__("Line", "ultimate-blocks")} initialOpen={true}>
 							<RangeControl
 								label={__("Thickness")}
 								value={borderSize}
@@ -285,10 +275,36 @@ function DividerBlock(props) {
 						</PanelBody>
 						{props.iconControls && props.iconControls}
 					</InspectorControls>
+					{/* Colors in the Styles tab's Color group, like the other blocks. They write
+					    the same borderColor attribute as before; pro adds the icon color here. */}
+					<InspectorControls group="color">
+						<ColorSettings
+							attrKey="borderColor"
+							label={__("Line Color", "ultimate-blocks")}
+						/>
+						{props.iconColorControl && props.iconColorControl}
+					</InspectorControls>
 					<InspectorControls group="styles">
 						<PanelBody
+							title={__("Dimensions", "ultimate-blocks")}
 							initialOpen={false}
-							title={__("Divider", "ultimate-blocks")}
+						>
+							<SpacingControl
+								showByDefault
+								attrKey="padding"
+								label={__("Padding", "ultimate-blocks")}
+							/>
+							<SpacingControl
+								minimumCustomValue={-Infinity}
+								showByDefault
+								attrKey="margin"
+								label={__("Margin", "ultimate-blocks")}
+							/>
+							{props.iconSpacingControl && props.iconSpacingControl}
+						</PanelBody>
+						<PanelBody
+							initialOpen={false}
+							title={__("Line style", "ultimate-blocks")}
 						>
 							<SelectControl
 								label={__("Line type")}
@@ -309,43 +325,6 @@ function DividerBlock(props) {
 								]}
 								onChange={(typeVal) => setAttributes({ borderStyle: typeVal })}
 							/>
-						</PanelBody>
-						<PanelBody
-							initialOpen={false}
-							title={__("Colors", "ultimate-blocks")}
-						>
-							<PanelColorSettings
-								title={__("Line", "ultimate-blocks")}
-								initialOpen={true}
-								colorSettings={[
-									{
-										value: borderColor,
-										onChange: (colorVal) =>
-											setAttributes({
-												borderColor: colorVal,
-											}),
-										label: __("Main", "ultimate-blocks"),
-									},
-								]}
-							></PanelColorSettings>
-							{props.iconColorControl && props.iconColorControl}
-						</PanelBody>
-						<PanelBody
-							title={__("Dimension Settings", "ultimate-blocks")}
-							initialOpen={false}
-						>
-							<SpacingControl
-								showByDefault
-								attrKey="padding"
-								label={__("Padding", "ultimate-blocks")}
-							/>
-							<SpacingControl
-								minimumCustomValue={-Infinity}
-								showByDefault
-								attrKey="margin"
-								label={__("Margin", "ultimate-blocks")}
-							/>
-							{props.iconSpacingControl && props.iconSpacingControl}
 						</PanelBody>
 					</InspectorControls>
 				</Fragment>

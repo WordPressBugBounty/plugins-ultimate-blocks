@@ -1,3 +1,4 @@
+import { registerLegacyBlockType } from "../utils/legacy-blocks";
 /**
  * BLOCK: Button Block
  *
@@ -55,7 +56,7 @@ import { registerBlockType, createBlock } from "@wordpress/blocks";
  *                             registered; otherwise `undefined`.
  */
 
-registerBlockType("ub/button-block", {
+registerLegacyBlockType("ub/button-block", {
 	title: __("Button (Improved)", "ultimate-blocks"),
 	icon: icon,
 	category: "ultimateblocks",

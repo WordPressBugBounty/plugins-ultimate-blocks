@@ -50,7 +50,7 @@ export const blockControls = (props) => {
 			</ToolbarGroup>
 			<ToolbarGroup>
 				{["left", "center", "right", "justify"].map((a) => (
-					<ToolbarButton
+					<ToolbarButton key={a}
 						icon={`editor-${a === "justify" ? a : "align" + a}`}
 						label={__(
 							(a !== "justify" ? "Align " : "") +

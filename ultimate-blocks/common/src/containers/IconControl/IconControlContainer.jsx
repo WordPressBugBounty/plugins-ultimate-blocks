@@ -1,5 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
-import { PanelRow } from '@wordpress/components';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import IconControl from '@Containers/IconControl/components/IconControl.jsx';
 import { fas } from '@fortawesome/free-solid-svg-icons';
@@ -27,14 +26,15 @@ function IconControlContainer({
 }) {
 	const [finalId, setFinalId] = useState(id);
 	const [iconList, setIconList] = useState([]);
-	const [filteredIconList, setFilteredIconList] = useState([]);
 	const [filterQuery, setFilterQuery] = useState('');
 	const [currentIcon, setCurrentIcon] = useState(selectedIcon);
 	const [generatedFrequentList, setGeneratedFrequentList] = useState([]);
-	const [frequentIconManager, setFrequentIconManager] = useState(null);
+	// Made once on the first render, so it exists before any effect runs.
+	const [frequentIconManager] = useState(
+		() => new FrequentIconManager(frequentSettingName)
+	);
 
 	const toggleButtonRef = useRef(null);
-	const firstQueryChange = useRef(true);
 
 	/**
 	 * Get frequent icon list from REST api.
@@ -42,15 +42,7 @@ function IconControlContainer({
 	 * @async
 	 */
 	const getFrequentIconList = async () => {
-		let currentManager = frequentIconManager;
-
-		// initialize manager if none found
-		if (!currentManager) {
-			currentManager = new FrequentIconManager(frequentSettingName);
-			setFrequentIconManager(currentManager);
-		}
-
-		let freqIconObjectList = await currentManager.getList();
+		let freqIconObjectList = await frequentIconManager.getList();
 
 		freqIconObjectList = freqIconObjectList.sort((objA, objB) => {
 			const { count: countA } = objA;
@@ -78,8 +70,10 @@ function IconControlContainer({
 		setGeneratedFrequentList(freqIconObjects);
 	};
 
-	// whether current icon is updated first time or not
-	const currentIconFirstTime = useRef(true);
+	// Icon the picker last reported. Only a real change counts as a choice
+	// for the frequent icons list. React's development mode runs effects twice
+	// on mount, so a "first run" flag would wrongly count the starting icon.
+	const lastIcon = useRef(selectedIcon);
 
 	/**
 	 * useEffect hook.
@@ -94,13 +88,12 @@ function IconControlContainer({
 	useEffect(() => {
 		onIconSelect(currentIcon);
 
-		if (!currentIconFirstTime.current) {
+		if (currentIcon !== lastIcon.current) {
+			lastIcon.current = currentIcon;
 			frequentIconManager.addFrequentIcon(currentIcon).then(() => {
 				getFrequentIconList();
 			});
 		}
-
-		currentIconFirstTime.current = false;
 	}, [currentIcon]);
 
 	/**
@@ -157,54 +150,22 @@ function IconControlContainer({
 		}
 
 		setIconList([...allAvailableIcons]);
-		setFilteredIconList([...allAvailableIcons]);
 	}, []);
 
-	/**
-	 * useEffect hook.
-	 */
-	useEffect(() => {
-		if (!firstQueryChange.current) {
-			filterIconList(filterQuery);
-		}
-
-		firstQueryChange.current = false;
-	}, [filterQuery]);
-
-	/**
-	 * Filter available icons based on query string.
-	 *
-	 * @param {string} queryString query string
-	 */
-	const filterIconList = (queryString) => {
+	// Icons shown in the picker, worked out from the full list and the search
+	// text. Queries shorter than 3 characters show every icon.
+	const filteredIconList = useMemo(() => {
 		const minimumLength = 3;
-		let finalQuery = queryString.trim().toLowerCase();
+		const finalQuery = filterQuery.trim().toLowerCase();
 
 		if (finalQuery.length < minimumLength) {
-			finalQuery = '';
+			return iconList;
 		}
 
-		const tempFilteredList = iconList.filter((currentIconObject) => {
-			const iconName = currentIconObject.getName();
-			return iconName.includes(finalQuery);
-		});
-
-		setFilteredIconList(tempFilteredList);
-	};
-
-	/**
-	 * Toggle visibility status of dropdown container.
-	 */
-	const toggleDropDown = () => {
-		/**
-		 * @member HTMLElement
-		 */
-		const { current: toggleButton } = toggleButtonRef;
-
-		if (toggleButton) {
-			toggleButton.click();
-		}
-	};
+		return iconList.filter((currentIconObject) =>
+			currentIconObject.getName().includes(finalQuery)
+		);
+	}, [iconList, filterQuery]);
 
 	/**
 	 * Get icon object from icon name.
@@ -228,26 +189,16 @@ function IconControlContainer({
 	};
 
 	return (
-		<PanelRow className={'ultimate-blocks-icon-control-panel-row'}>
-			{/* eslint-disable-next-line jsx-a11y/click-events-have-key-events,jsx-a11y/no-noninteractive-element-interactions */}
-			<label
-				data-testid={'icon-control-container-label'}
-				onClick={toggleDropDown}
-				htmlFor={finalId}
-			>
-				{label}
-			</label>
-			<IconControl
-				id={finalId}
-				ref={toggleButtonRef}
-				onFilterChange={setFilterQuery}
-				iconList={filteredIconList}
-				onIconSelect={setCurrentIcon}
-				onIconClear={() => setCurrentIcon(null)}
-				currentIconObject={getIconObjectFromIconName(currentIcon)}
-				frequentList={generatedFrequentList}
-			/>
-		</PanelRow>
+		<IconControl
+			id={finalId}
+			ref={toggleButtonRef}
+			onFilterChange={setFilterQuery}
+			iconList={filteredIconList}
+			onIconSelect={setCurrentIcon}
+			onIconClear={() => setCurrentIcon(null)}
+			currentIconObject={getIconObjectFromIconName(currentIcon)}
+			frequentList={generatedFrequentList}
+		/>
 	);
 }
 

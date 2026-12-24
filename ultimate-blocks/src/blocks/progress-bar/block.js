@@ -28,15 +28,15 @@ import {
 	ToggleControl,
 } from "@wordpress/components";
 import {
-	BorderRadiusControl,
+	BorderRadiusControlWithToolsPanel,
 	ColorSettings,
 	CustomToggleGroupControl,
 	SpacingControl,
 } from "../components";
 import HalfCircle from "./HalfCircle";
 import metadata from "./block.json";
-import { getParentBlock } from "../../common";
-import { generateStyles, getSpacingCss } from "../utils/styling-helpers";
+import { useUniqueBlockID } from "../../common";
+import { generateStyles, getSpacingStyles } from "../utils/styling-helpers";
 
 function ProgressBarMain(props) {
 	const {
@@ -78,12 +78,7 @@ function ProgressBarMain(props) {
 			}
 		}
 	}, []);
-	useEffect(() => {
-		const rootBlock = getParentBlock(rootBlockClientId, "core/block");
-		if (!rootBlock) {
-			setAttributes({ blockID: block.clientId });
-		}
-	}, [block?.clientId]);
+	useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, setAttributes);
 
 	const styleClipboard = createStyleClipboard("ub_progress_bar_copied_style", [
 		"detailAlign",
@@ -140,17 +135,8 @@ function ProgressBarMain(props) {
 		finalClassNames.push("rounded-circle");
 	}
 
-	const paddingObj = getSpacingCss(padding);
-	const marginObj = getSpacingCss(margin);
 	const styles = {
-		paddingTop: paddingObj?.top,
-		paddingRight: paddingObj?.right,
-		paddingBottom: paddingObj?.bottom,
-		paddingLeft: paddingObj?.left,
-		marginTop: marginObj?.top,
-		marginRight: marginObj?.right,
-		marginBottom: marginObj?.bottom,
-		marginLeft: marginObj?.left,
+		...getSpacingStyles(padding, margin),
 	};
 	const blockProps = useBlockProps({
 		className: finalClassNames.join(" "),
@@ -214,7 +200,7 @@ function ProgressBarMain(props) {
 			{isSelected && (
 				<>
 					<InspectorControls group="settings">
-						<PanelBody title={__("General", "ultimate-blocks")}>
+						<PanelBody title={__("Progress", "ultimate-blocks")} initialOpen={true}>
 							<br />
 							{!isStyleCircle && !isStyleHalfCircle && (
 								<CustomToggleGroupControl
@@ -248,7 +234,7 @@ function ProgressBarMain(props) {
 								allowReset
 							/>
 						</PanelBody>
-						<PanelBody title={__("Number Settings", "ultimate-blocks")}>
+						<PanelBody title={__("Number", "ultimate-blocks")} initialOpen={false}>
 							<ToggleControl
 								__nextHasNoMarginBottom
 								checked={showNumber}
@@ -298,7 +284,23 @@ function ProgressBarMain(props) {
 						/>
 					</InspectorControls>
 					<InspectorControls group="styles">
-						<PanelBody title={__("Style")}>
+						<PanelBody
+							title={__("Dimensions", "ultimate-blocks")}
+							initialOpen={false}
+						>
+							<SpacingControl
+								showByDefault
+								attrKey="padding"
+								label={__("Padding", "ultimate-blocks")}
+							/>
+							<SpacingControl
+								minimumCustomValue={-Infinity}
+								showByDefault
+								attrKey="margin"
+								label={__("Margin", "ultimate-blocks")}
+							/>
+						</PanelBody>
+						<PanelBody title={__("Bar style", "ultimate-blocks")} initialOpen={false}>
 							<RangeControl
 								__next40pxDefaultSize
 								__nextHasNoMarginBottom
@@ -331,26 +333,10 @@ function ProgressBarMain(props) {
 								}
 							/>
 						</PanelBody>
-						<PanelBody
-							title={__("Dimension Settings", "ultimate-blocks")}
-							initialOpen={false}
-						>
-							<SpacingControl
-								showByDefault
-								attrKey="padding"
-								label={__("Padding", "ultimate-blocks")}
-							/>
-							<SpacingControl
-								minimumCustomValue={-Infinity}
-								showByDefault
-								attrKey="margin"
-								label={__("Margin", "ultimate-blocks")}
-							/>
-						</PanelBody>
 					</InspectorControls>
 					{!isStyleCircle && !isStyleHalfCircle && (
 						<InspectorControls group="border">
-							<BorderRadiusControl
+							<BorderRadiusControlWithToolsPanel
 								attrKey="barBorderRadius"
 								label={__("Bar Border Radius", "ultimate-blocks")}
 							/>

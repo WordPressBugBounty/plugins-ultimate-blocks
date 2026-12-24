@@ -134,23 +134,48 @@ function ExpandPortion(props) {
 		getBlockRootClientId,
 		ConditionalWrapperContent,
 	} = props;
-	const { clickText, displayType, isVisible, toggleAlign } = attributes;
+	const { clickText, displayType, toggleAlign } = attributes;
 	const blockProps = useBlockProps();
 	const parentBlockID = getBlockRootClientId(block.clientId);
+
+	// The full part shows while the Expand block or anything inside it is
+	// selected. This is worked out here, not kept in an attribute, so moving
+	// the selection does not change the post.
+	const isExpandOpen = useSelect(
+		(select) => {
+			const { getSelectedBlockClientId, getBlockParents } =
+				select("core/block-editor");
+			const selectedId = getSelectedBlockClientId();
+			return (
+				!!selectedId &&
+				(selectedId === parentBlockID ||
+					getBlockParents(selectedId).includes(parentBlockID))
+			);
+		},
+		[parentBlockID],
+	);
 
 	const styleClipboard = createStyleClipboard(
 		"ub_expand_portion_copied_style",
 		["toggleAlign"],
 	);
 
+	// The frontend builds the toggle ids from parentID, so it follows the
+	// Expand block's blockID. It is saved only when the two differ.
+	const expandBlockID = useSelect(
+		(select) =>
+			parentBlockID
+				? select("core/block-editor").getBlockAttributes(parentBlockID)
+						?.blockID
+				: "",
+		[parentBlockID],
+	);
+
 	useEffect(() => {
-		if (
-			props.attributes.parentID === "" ||
-			props.attributes.parentID !== getBlock(parentBlockID).attributes.blockID
-		) {
-			props.attributes.parentID = getBlock(parentBlockID).attributes.blockID;
+		if (expandBlockID && attributes.parentID !== expandBlockID) {
+			setAttributes({ parentID: expandBlockID });
 		}
-	}, []);
+	}, [expandBlockID]);
 
 	return (
 		<div {...blockProps}>
@@ -181,7 +206,7 @@ function ExpandPortion(props) {
 			)}
 			<div
 				className={`ub-expand-portion ub-expand-${displayType}${
-					displayType === "full" && !isVisible ? " ub-hide" : ""
+					displayType === "full" && !isExpandOpen ? " ub-hide" : ""
 				}`}
 			>
 				{ConditionalWrapperContent && ConditionalWrapperContent}

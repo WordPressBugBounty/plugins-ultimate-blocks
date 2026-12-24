@@ -59,26 +59,21 @@ function ub_render_image_slider_block($attributes, $_, $block){
     } else {
         $classes[] = 'swiper-container';
     }
-	$margin = Ultimate_Blocks\includes\get_spacing_css(isset($block_attrs['margin']) ? $block_attrs['margin'] : array());
-	$padding = Ultimate_Blocks\includes\get_spacing_css(isset($block_attrs['padding']) ? $block_attrs['padding'] : array());
 	$navigationColor = isset($attributes['navigationColor']) ? $attributes['navigationColor'] : '';
 	$activePaginationColor = isset($attributes['activePaginationColor']) ? $attributes['activePaginationColor'] : '';
 	$paginationColor = isset($attributes['paginationColor']) ? $attributes['paginationColor'] : '';
 
-	$image_slider_wrapper_styles = array(
-		'--swiper-navigation-color'				=> $navigationColor,
-		'--swiper-pagination-color'				=> $activePaginationColor,
-		'--swiper-inactive-pagination-color'	=> $paginationColor,
-		'--swiper-navigation-background-color'	=> Ultimate_Blocks\includes\get_background_color_var($attributes, 'navigationBackgroundColor', 'navigationGradientColor'),
-		'padding-top'           			 	=> isset($padding['top']) ? $padding['top'] : "",
-		'padding-left'          			 	=> isset($padding['left']) ? $padding['left'] : "",
-		'padding-right'         			 	=> isset($padding['right']) ? $padding['right'] : "",
-		'padding-bottom'        			 	=> isset($padding['bottom']) ? $padding['bottom'] : "",
-		'margin-top'            			 	=> isset($margin['top']) ? $margin['top']  : "",
-		'margin-right'          			 	=> isset($margin['left']) ? $margin['left']  : "",
-		'margin-bottom'         			 	=> isset($margin['right']) ? $margin['right']  : "",
-		'margin-left'           			 	=> isset($margin['bottom']) ? $margin['bottom']  : "",
-		'min-height' 							=> (35 + $sliderHeight) . 'px;',
+	$image_slider_wrapper_styles = array_merge(
+		array(
+			'--swiper-navigation-color'				=> $navigationColor,
+			'--swiper-pagination-color'				=> $activePaginationColor,
+			'--swiper-inactive-pagination-color'	=> $paginationColor,
+			'--swiper-navigation-background-color'	=> Ultimate_Blocks\includes\get_background_color_var($attributes, 'navigationBackgroundColor', 'navigationGradientColor'),
+		),
+		Ultimate_Blocks\includes\get_spacing_styles( $block_attrs ),
+		array(
+			'min-height' 							=> (35 + $sliderHeight) . 'px;',
+		)
 	);
 
     $wrapper_attributes = get_block_wrapper_attributes(

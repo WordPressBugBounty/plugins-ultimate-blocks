@@ -16,7 +16,7 @@ import GenericStyleControl, {
 import { useCounter } from "./hooks/use-counter";
 import {
 	generateStyles,
-	getSpacingCss,
+	getSpacingStyles,
 	getSpacingPresetCssVar,
 } from "../utils/styling-helpers";
 
@@ -80,8 +80,6 @@ function Edit(props) {
 		}
 	}, [animationDuration]);
 
-	const paddingObj = getSpacingCss(padding);
-	const marginObj = getSpacingCss(margin);
 	const gap = getSpacingPresetCssVar(attributes.gap?.all) ?? "";
 	const counterFontStyle = !isEmpty(attributes.counterFontAppearance.fontStyle)
 		? attributes.counterFontAppearance.fontStyle
@@ -123,14 +121,7 @@ function Edit(props) {
 	};
 	const containerStyles = {
 		background: backgroundGradient || backgroundColor,
-		paddingTop: paddingObj?.top,
-		paddingRight: paddingObj?.right,
-		paddingBottom: paddingObj?.bottom,
-		paddingLeft: paddingObj?.left,
-		marginTop: marginObj?.top,
-		marginRight: marginObj?.right,
-		marginBottom: marginObj?.bottom,
-		marginLeft: marginObj?.left,
+		...getSpacingStyles(padding, margin),
 	};
 
 	const blockProps = useBlockProps({

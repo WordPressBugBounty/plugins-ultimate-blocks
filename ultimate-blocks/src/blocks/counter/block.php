@@ -32,8 +32,6 @@ class Ultimate_Counter {
 		$block_attrs = $block->parsed_block['attrs'];
 
 		$gap 			 	= isset($block_attrs['gap']['all']) ?  Ultimate_Blocks\includes\spacing_preset_css_var($block_attrs['gap']['all']) : "";
-		$margin 			 	= Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['margin']) ? $block_attrs['margin'] : array() );
-          $padding 			 	= Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['padding']) ? $block_attrs['padding'] : array() );
           $label_color 		 	= $block_attrs['labelColor'];
           $label_font_size 	 	= $block_attrs['labelFontSize'];
 		$label_decoration 	 	= isset($block_attrs['labelDecoration']) ? $block_attrs['labelDecoration'] : "";
@@ -90,16 +88,9 @@ class Ultimate_Counter {
 		$counter_wrapper_styles = array(
 			'gap'	=> $gap,
 		);
-		$container_styles = array(
-			'background'			 => $background,
-			'padding-top'            => isset($padding['top']) ? $padding['top'] : "",
-               'padding-left'           => isset($padding['left']) ? $padding['left'] : "",
-               'padding-right'          => isset($padding['right']) ? $padding['right'] : "",
-               'padding-bottom'         => isset($padding['bottom']) ? $padding['bottom'] : "",
-               'margin-top'             => isset($margin['top']) ? $margin['top']  : "",
-               'margin-right'           => isset($margin['left']) ? $margin['left']  : "",
-               'margin-bottom'          => isset($margin['right']) ? $margin['right']  : "",
-               'margin-left'            => isset($margin['bottom']) ? $margin['bottom']  : "",
+		$container_styles = array_merge(
+			array( 'background' => $background ),
+			Ultimate_Blocks\includes\get_spacing_styles( $block_attrs )
 		);
 
           $wrapper_attributes = get_block_wrapper_attributes(

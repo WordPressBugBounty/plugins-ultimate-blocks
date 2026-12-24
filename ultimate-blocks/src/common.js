@@ -222,3 +222,37 @@ export function getParentBlock(clientId, nameToFind) {
 	// If there's no, this is the top-level block
 	return null;
 }
+
+/**
+ * Keep a block's blockID unique without changing it on every editor load.
+ *
+ * The frontend builds element ids and styles from blockID, so two blocks must
+ * not share one. A duplicated, copied or split block carries the blockID of
+ * its source; this hook gives such a block its clientId instead. A block that
+ * already has a unique blockID keeps it, so opening a post does not mark it as
+ * changed. Blocks inside a synced pattern keep their saved blockID, as the
+ * pattern is shared between posts. An empty blockID is left to the block's
+ * own first-render code.
+ *
+ * @param {string}   blockID       Current blockID attribute.
+ * @param {string}   clientId      Block clientId.
+ * @param {string}   rootClientId  ClientId of the block's parent.
+ * @param {Function} setAttributes Block setAttributes.
+ */
+export function useUniqueBlockID(blockID, clientId, rootClientId, setAttributes) {
+	useEffect(() => {
+		if (!clientId || !blockID || getParentBlock(rootClientId, "core/block")) {
+			return;
+		}
+		const editor = select("core/block-editor");
+		const hasTwin = editor
+			.getClientIdsWithDescendants()
+			.some(
+				(id) =>
+					id !== clientId && editor.getBlockAttributes(id)?.blockID === blockID,
+			);
+		if (hasTwin) {
+			setAttributes({ blockID: clientId });
+		}
+	}, [clientId]);
+}

@@ -5,8 +5,6 @@ function ub_render_divider_block($attributes, $_ ,$block){
 
 	$block_attrs = $block->parsed_block['attrs'];
 
-	$padding = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['padding']) ? $block_attrs['padding'] : array() );
-	$margin  = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['margin']) ? $block_attrs['margin'] : array() );
 	$alignment = isset($block_attrs['alignment']) ? $block_attrs['alignment'] : 'center';
 	$classNames = array( "wp-block-ub-divider", "ub_divider" );
 
@@ -49,16 +47,7 @@ function ub_render_divider_block($attributes, $_ ,$block){
 		Ultimate_Blocks\includes\generate_css_string($divider_style)
 	);
 
-	$styles  = array(
-		'padding-top'        => isset($padding['top']) ? $padding['top'] : "",
-		'padding-left'       => isset($padding['left']) ? $padding['left'] : "",
-		'padding-right'      => isset($padding['right']) ? $padding['right'] : "",
-		'padding-bottom'     => isset($padding['bottom']) ? $padding['bottom'] : "",
-		'margin-top'         => !empty($margin['top']) ? $margin['top']  : "",
-		'margin-left'        => !empty($margin['left']) ? $margin['left']  : "",
-		'margin-right'       => !empty($margin['right']) ? $margin['right']  : "",
-		'margin-bottom'      => !empty($margin['bottom']) ? $margin['bottom']  : "",
-	);
+	$styles = Ultimate_Blocks\includes\get_spacing_styles( $block_attrs );
 
 	$wrapper_attributes = get_block_wrapper_attributes(
 		array(

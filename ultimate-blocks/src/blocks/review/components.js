@@ -11,7 +11,7 @@ import { __ } from "@wordpress/i18n";
 
 import { removeIcon } from "./icon";
 import { useEffect, useRef, useState } from "react";
-import { generateStyles, getSpacingCss } from "../utils/styling-helpers";
+import { generateStyles, getSpacingStyles } from "../utils/styling-helpers";
 
 export function OldStars(props) {
 	const {
@@ -378,8 +378,6 @@ export function ReviewBody(props) {
 				newArray.length,
 		);
 	};
-	const paddingObj = getSpacingCss(padding);
-	const marginObj = getSpacingCss(margin);
 	const summaryStyles = {
 		fontSize: summaryTitleFontSize || "24px",
 	};
@@ -388,14 +386,7 @@ export function ReviewBody(props) {
 		fontSize: mainTitleFontSize || "28px",
 	};
 	const styles = {
-		paddingTop: paddingObj?.top,
-		paddingRight: paddingObj?.right,
-		paddingBottom: paddingObj?.bottom,
-		paddingLeft: paddingObj?.left,
-		marginTop: marginObj?.top,
-		marginRight: marginObj?.right,
-		marginBottom: marginObj?.bottom,
-		marginLeft: marginObj?.left,
+		...getSpacingStyles(padding, margin),
 		...(proWrapperStyles || {}),
 	};
 
@@ -613,7 +604,7 @@ export function ReviewBody(props) {
 				</div>
 			)}
 			{!isCardLayout && parts.map((j, i) => (
-				<div
+				<div key={i}
 					className={`ub_review_${
 						valueType === "percent" ? "percentage_" : ""
 					}entry`}

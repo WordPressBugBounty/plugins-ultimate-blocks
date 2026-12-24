@@ -1,7 +1,7 @@
 import { isEmpty } from "lodash";
 import icon from "./icon";
 import Timer from "./components";
-import { getParentBlock } from "../../common";
+import { useUniqueBlockID } from "../../common";
 import "./blocks-styles";
 import { ColorSettings, SpacingControl } from "../components/";
 import GenericStyleControl, {
@@ -135,12 +135,7 @@ function CountdownMain(props) {
 			setAttributes({ style: appliedStyleClass[0].type });
 		}
 	}, [blockClassName]);
-	useEffect(() => {
-		const rootBlock = getParentBlock(rootBlockClientId, "core/block");
-		if (!rootBlock) {
-			setAttributes({ blockID: block.clientId });
-		}
-	}, [block?.clientId]);
+	useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, setAttributes);
 
 	const timeUnits = ["week", "day", "hour", "minute", "second"];
 
@@ -173,7 +168,7 @@ function CountdownMain(props) {
 			{isSelected && (
 				<>
 					<InspectorControls group="settings">
-						<PanelBody title={__("Timer expiration")}>
+						<PanelBody title={__("Timer expiration")} initialOpen={true}>
 							<div className="ub-date-time-picker">
 								<DateTimePicker
 									currentDate={endDate * 1000}
@@ -185,8 +180,7 @@ function CountdownMain(props) {
 								/>
 							</div>
 						</PanelBody>
-						{proExpiryControls && proExpiryControls}
-						<PanelBody title={__("Displaying unit")} initialOpen={false}>
+						<PanelBody title={__("Units", "ultimate-blocks")} initialOpen={false}>
 							<SelectControl
 								label={__("Largest unit")}
 								value={largestUnit}
@@ -216,6 +210,8 @@ function CountdownMain(props) {
 								}}
 							/>
 						</PanelBody>
+						{/* Pro panels come after the block's own panels. */}
+						{proExpiryControls && proExpiryControls}
 					</InspectorControls>
 					<InspectorControls group="color">
 						{style === "Circular" && (
@@ -235,7 +231,7 @@ function CountdownMain(props) {
 					</InspectorControls>
 					<InspectorControls group="styles">
 						<PanelBody
-							title={__("Dimension Settings", "ultimate-blocks")}
+							title={__("Dimensions", "ultimate-blocks")}
 							initialOpen={false}
 						>
 							<SpacingControl
@@ -257,7 +253,7 @@ function CountdownMain(props) {
 				<BlockControls>
 					<ToolbarGroup>
 						{["left", "center", "right", "justify"].map((a) => (
-							<ToolbarButton
+							<ToolbarButton key={a}
 								icon={`editor-${a === "justify" ? a : "align" + a}`}
 								label={__(
 									(a !== "justify" ? "Align " : "") +

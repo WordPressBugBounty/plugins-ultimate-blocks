@@ -179,7 +179,7 @@ export const version_2_0_0 = (props) => {
 		openInNewTab,
 	} = props.attributes;
 
-	const allIcons = Object.assign(fas, fab);
+	const allIcons = { ...fas, ...fab };
 
 	return (
 		<div

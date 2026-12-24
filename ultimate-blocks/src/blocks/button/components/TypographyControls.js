@@ -121,7 +121,6 @@ export default function TypographyControls({
 						fontWeight: activeButton.fontWeight || null,
 					}}
 					onChange={({ fontStyle, fontWeight }) => {
-						console.log(fontStyle, fontWeight);
 						updateTypographyAttribute("fontStyle", fontStyle);
 						updateTypographyAttribute("fontWeight", fontWeight);
 					}}

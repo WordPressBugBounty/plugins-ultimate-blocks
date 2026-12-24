@@ -1,7 +1,7 @@
 import {
 	DEFAULT_ASPECT_RATIO_OPTIONS,
 	convertFromSeconds,
-	getParentBlock,
+	useUniqueBlockID,
 } from "../../common";
 import { get, isEmpty } from "lodash";
 import { useState, useEffect } from "react";
@@ -68,8 +68,6 @@ function editEmbedArgs(source, embedCode, mode, arg, isTimeCode = false) {
 				case "vimeo":
 					//handled by styles
 					break;
-				default:
-					console.log("can't add size");
 			}
 		} else {
 			if (source === "youtube") {
@@ -141,8 +139,6 @@ function editEmbedArgs(source, embedCode, mode, arg, isTimeCode = false) {
 				case "vimeo":
 					//handled by styles
 					break;
-				default:
-					console.log("can't remove size");
 			}
 		} else {
 			if (source === "youtube") {
@@ -152,9 +148,6 @@ function editEmbedArgs(source, embedCode, mode, arg, isTimeCode = false) {
 					"https:\\/\\/www\\.dailymotion\\.com\\/embed\\/video\\/[A-Za-z0-9-_]+\\?(";
 			} else if (source === "vimeo") {
 				regexPart = "https:\\/\\/player\\.vimeo\\.com\\/video\\/[0-9]+\\?(";
-			} else {
-				//check if this part is reachable
-				console.log("source is either local or unknown");
 			}
 			if (regexPart) {
 				const embedRegex = new RegExp(
@@ -507,12 +500,7 @@ export function AdvancedVideoBlock(props) {
 			setShadowStatus(true);
 		}
 	}, []);
-	useEffect(() => {
-		const rootBlock = getParentBlock(rootBlockClientId, "core/block");
-		if (!rootBlock) {
-			setAttributes({ blockID: block.clientId });
-		}
-	}, [block?.clientId]);
+	useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, setAttributes);
 
 	const checkVideoURLInput = () => {
 		let videoURL = videoURLInput.trim();
@@ -633,8 +621,7 @@ export function AdvancedVideoBlock(props) {
 						});
 					})
 					.catch((err) => {
-						console.log("youtube fetch error");
-						console.log(err);
+						console.error(err);
 					});
 			} else if (vimeoMatch) {
 				fetch(`https://vimeo.com/api/v2/video/${vimeoMatch[1]}.json`)
@@ -671,20 +658,16 @@ export function AdvancedVideoBlock(props) {
 											});
 										})
 										.catch((err) => {
-											console.log("vimeo oembed error");
-											console.log(err);
+											console.error(err);
 										});
 								})
 								.catch((err) => {
-									console.log(err);
+									console.error(err);
 								});
-						} else {
-							console.log("No video found at URL");
 						}
 					})
 					.catch((err) => {
-						console.log("vimeo fetch error");
-						console.log(err);
+						console.error(err);
 					});
 			} else if (dailyMotionMatch) {
 				fetch(
@@ -709,13 +692,10 @@ export function AdvancedVideoBlock(props) {
 									videoLength: data.duration,
 								});
 							});
-						} else {
-							console.log("No video found at URL");
 						}
 					})
 					.catch((err) => {
-						console.log("dailymotion input error");
-						console.log(err);
+						console.error(err);
 					});
 			} else if (videoPressMatch) {
 				fetch(
@@ -745,8 +725,7 @@ export function AdvancedVideoBlock(props) {
 						}
 					})
 					.catch((err) => {
-						console.log("videopress input error");
-						console.log(err);
+						console.error(err);
 					});
 			} else if (facebookVideoMatch) {
 				setAttributes({
@@ -779,14 +758,9 @@ export function AdvancedVideoBlock(props) {
 						}
 					})
 					.catch((err) => {
-						console.log("tiktok input error");
-						console.log(err);
+						console.error(err);
 					});
 			} else {
-				console.log(
-					"site not supported. presume it's a direct link to a video",
-				);
-
 				setAttributes({
 					url: videoURL,
 					videoEmbedCode: `<video controls width="500" height="500"><source src="${videoURLInput}"></video>`,
@@ -797,7 +771,6 @@ export function AdvancedVideoBlock(props) {
 			}
 		} else {
 			setVideoURLInput("");
-			console.log("invalid input");
 		}
 	};
 	useEffect(() => {
@@ -968,7 +941,7 @@ export function AdvancedVideoBlock(props) {
 			borderTop: getSingleSideBorderValue(getBorderCSS(border), "top"),
 			borderLeft: getSingleSideBorderValue(getBorderCSS(border), "left"),
 			borderRight: getSingleSideBorderValue(getBorderCSS(border), "right"),
-			borderBottom: getSingleSideBorderValue(getBorderCSS(border), "top"),
+			borderBottom: getSingleSideBorderValue(getBorderCSS(border), "bottom"),
 			borderTopLeftRadius: borderRadius?.topLeft,
 			borderTopRightRadius: borderRadius?.topRight,
 			borderBottomLeftRadius: borderRadius?.bottomLeft,
@@ -997,7 +970,7 @@ export function AdvancedVideoBlock(props) {
 			<InspectorControls group="settings">
 				{url !== "" && (
 					<>
-						<PanelBody title={__("General")} initialOpen={true}>
+						<PanelBody title={__("Size", "ultimate-blocks")} initialOpen={true}>
 							<div className="ub-labelled-toggle">
 								<p>{__("Autofit video embed")}</p>
 								<ToggleControl
@@ -1024,8 +997,6 @@ export function AdvancedVideoBlock(props) {
 											case "dailymotion":
 												//handled via styles
 												break;
-											default:
-												console.log("no valid source");
 										}
 									}}
 								/>
@@ -1149,6 +1120,8 @@ export function AdvancedVideoBlock(props) {
 								/>
 							)}
 
+						</PanelBody>
+						<PanelBody title={__("Playback", "ultimate-blocks")} initialOpen={false}>
 							{/* SUPPORTED IN DAILYMOTION, YOUTUBE, LOCAL, DIRECT */}
 							{([
 								"local",
@@ -1202,7 +1175,6 @@ export function AdvancedVideoBlock(props) {
 													break;
 												case "facebook":
 												default:
-													console.log("there's nothing to change here");
 													break;
 											}
 										}}
@@ -1315,7 +1287,6 @@ export function AdvancedVideoBlock(props) {
 															});
 															break;
 														default:
-															console.log("there's nothing to change here");
 															break;
 													}
 												}}
@@ -1608,6 +1579,8 @@ export function AdvancedVideoBlock(props) {
 									/>
 								</div>
 							)}
+						</PanelBody>
+						<PanelBody title={__("Thumbnail", "ultimate-blocks")} initialOpen={false}>
 							{!(videoSource === "vimeo" && autoplay) && (
 								<div className="ub-labelled-toggle">
 									<p>{__("Use a custom thumbnail")}</p>
@@ -1726,6 +1699,22 @@ export function AdvancedVideoBlock(props) {
 				)}
 			</InspectorControls>
 			<InspectorControls group="styles">
+				<PanelBody
+					title={__("Dimensions", "ultimate-blocks")}
+					initialOpen={false}
+				>
+					<SpacingControl
+						showByDefault
+						attrKey="padding"
+						label={__("Padding", "ultimate-blocks")}
+					/>
+					<SpacingControl
+						minimumCustomValue={-Infinity}
+						showByDefault
+						attrKey="margin"
+						label={__("Margin", "ultimate-blocks")}
+					/>
+				</PanelBody>
 				<PanelBody title={__("Shadow")} initialOpen={false}>
 					<PanelRow>
 						<p>{__("Include a shadow")}</p>
@@ -1816,22 +1805,6 @@ export function AdvancedVideoBlock(props) {
 							/>
 						</>
 					)}
-				</PanelBody>
-				<PanelBody
-					title={__("Dimension Settings", "ultimate-blocks")}
-					initialOpen={false}
-				>
-					<SpacingControl
-						showByDefault
-						attrKey="padding"
-						label={__("Padding", "ultimate-blocks")}
-					/>
-					<SpacingControl
-						minimumCustomValue={-Infinity}
-						showByDefault
-						attrKey="margin"
-						label={__("Margin", "ultimate-blocks")}
-					/>
 				</PanelBody>
 			</InspectorControls>
 			<InspectorControls group="border">

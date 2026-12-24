@@ -1,3 +1,4 @@
+import { registerLegacyBlockType } from "../utils/legacy-blocks";
 /**
  * BLOCK: tabbed-content
  *
@@ -79,7 +80,7 @@ const oldAttributes = {
  *                             registered; otherwise `undefined`.
  */
 
-registerBlockType("ub/tabbed-content", {
+registerLegacyBlockType("ub/tabbed-content", {
 	title: __("Tabbed Content"),
 	icon: icon,
 	category: "ultimateblocks",

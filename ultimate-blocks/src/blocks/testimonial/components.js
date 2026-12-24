@@ -8,13 +8,12 @@ const {
 	BlockControls,
 	MediaUpload,
 	InspectorControls,
-	ColorPalette,
 } = wp.blockEditor || wp.editor;
 
 const { Button, PanelBody, RangeControl, ToolbarGroup, ToolbarButton } =
 	wp.components;
-import { SpacingControl } from "../components";
-import { generateStyles, getSpacingCss } from "../utils/styling-helpers";
+import { ColorSettings, SpacingControl } from "../components";
+import { generateStyles, getSpacingStyles } from "../utils/styling-helpers";
 
 import icons from "./icons";
 
@@ -48,8 +47,8 @@ export const blockControls = (props) => {
 				<ToolbarGroup>
 					{["left", "center", "right", "justify"]
 						.slice(0, editable.indexOf("text") > 0 ? 4 : 3)
-						.map((a) => (
-							<ToolbarButton
+						.map((a, index) => (
+							<ToolbarButton key={index}
 								icon={`editor-${a === "justify" ? a : "align" + a}`}
 								label={__(
 									(a !== "justify" ? "Align " : "") +
@@ -87,38 +86,18 @@ export const inspectorControls = (props) => {
 	const { backgroundColor, textColor, textSize } = attributes;
 	return (
 		<>
+			{/* Colors in the Styles tab's Color group, like the other blocks. They write
+			    the same backgroundColor and textColor attributes as before. */}
+			<InspectorControls group="color">
+				<ColorSettings
+					attrKey="backgroundColor"
+					label={__("Background Color")}
+				/>
+				<ColorSettings attrKey="textColor" label={__("Font Color")} />
+			</InspectorControls>
 			<InspectorControls group="styles">
-				<PanelBody title={__("General")}>
-					<label for="ub-testimonial-bgcolor-select">
-						{__("Background Color")}
-					</label>
-					<ColorPalette
-						id="ub-testimonial-bgcolor-select"
-						value={backgroundColor}
-						onChange={(backgroundColor) => setAttributes({ backgroundColor })}
-						allowReset
-					/>
-					<label for="ub-testimonial-textcolor-select">
-						{__("Font Color")}
-					</label>
-					<ColorPalette
-						id="ub-testimonial-textcolor-select"
-						value={textColor}
-						onChange={(textColor) => setAttributes({ textColor })}
-						allowReset
-					/>
-					<RangeControl
-						label={__("Font Size")}
-						value={textSize}
-						onChange={(value) => setAttributes({ textSize: value })}
-						min={14}
-						max={200}
-						beforeIcon="editor-textcolor"
-						allowReset
-					/>
-				</PanelBody>
 				<PanelBody
-					title={__("Dimension Settings", "ultimate-blocks")}
+					title={__("Dimensions", "ultimate-blocks")}
 					initialOpen={false}
 				>
 					<SpacingControl
@@ -131,6 +110,17 @@ export const inspectorControls = (props) => {
 						showByDefault
 						attrKey="margin"
 						label={__("Margin", "ultimate-blocks")}
+					/>
+				</PanelBody>
+				<PanelBody title={__("Font size", "ultimate-blocks")} initialOpen={false}>
+					<RangeControl
+						label={__("Font Size")}
+						value={textSize}
+						onChange={(value) => setAttributes({ textSize: value })}
+						min={14}
+						max={200}
+						beforeIcon="editor-textcolor"
+						allowReset
 					/>
 				</PanelBody>
 			</InspectorControls>
@@ -157,19 +147,10 @@ export const editorDisplay = (props) => {
 		padding,
 		margin,
 	} = attributes;
-	const paddingObj = getSpacingCss(padding);
-	const marginObj = getSpacingCss(margin);
 	const styles = {
 		backgroundColor: backgroundColor,
 		color: textColor || "inherit",
-		paddingTop: paddingObj?.top,
-		paddingRight: paddingObj?.right,
-		paddingBottom: paddingObj?.bottom,
-		paddingLeft: paddingObj?.left,
-		marginTop: marginObj?.top,
-		marginRight: marginObj?.right,
-		marginBottom: marginObj?.bottom,
-		marginLeft: marginObj?.left,
+		...getSpacingStyles(padding, margin),
 	};
 	return (
 		<div className="ub_testimonial" style={generateStyles(styles)}>

@@ -1,3 +1,4 @@
+import { registerLegacyBlockType } from "../utils/legacy-blocks";
 /**
  * BLOCK: Content Toggle
  *
@@ -303,7 +304,7 @@ const canCreateFAQPanelsFromBlocks = (selectedBlocks = []) =>
  *                             registered; otherwise `undefined`.
  */
 
-registerBlockType("ub/content-toggle", {
+registerLegacyBlockType("ub/content-toggle", {
 	title: __("Content Toggle"),
 	icon: icon,
 	category: "ultimateblocks",

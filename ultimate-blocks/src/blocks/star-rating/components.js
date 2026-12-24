@@ -4,6 +4,7 @@ import GenericStyleControl, {
 } from "$Inc/components/GenericStyleControl";
 
 import {
+	ColorSettings,
 	CustomFontSizePicker,
 	CustomToggleGroupControl,
 	SpacingControl,
@@ -13,7 +14,6 @@ import {
 	InspectorControls,
 	RichText,
 	BlockControls,
-	ColorPalette,
 } from "@wordpress/block-editor";
 import {
 	PanelBody,
@@ -56,7 +56,7 @@ export const blockControls = (props) => {
 			<BlockControls>
 				<ToolbarGroup>
 					{["left", "center", "right"].map((a) => (
-						<ToolbarButton
+						<ToolbarButton key={a}
 							icon={`align-${a}`}
 							isActive={starAlign === a}
 							label={__(`Align stars ${a}`)}
@@ -67,7 +67,7 @@ export const blockControls = (props) => {
 				{(textPosition === "top" || textPosition === "bottom") && (
 					<ToolbarGroup>
 						{["left", "center", "right", "justify"].map((a) => (
-							<ToolbarButton
+							<ToolbarButton key={a}
 								icon={`editor-${a === "justify" ? a : "align" + a}`}
 								label={__(
 									(a !== "justify" ? "Align " : "") +
@@ -99,7 +99,7 @@ export const inspectorControls = (props) => {
 	return (
 		<>
 			<InspectorControls group="settings">
-				<PanelBody title={__("General")} initialOpen={true}>
+				<PanelBody title={__("Rating", "ultimate-blocks")} initialOpen={true}>
 					<CustomToggleGroupControl
 						label={__("Text Position", "ultimate-blocks")}
 						attributeKey="textPosition"
@@ -148,48 +148,22 @@ export const inspectorControls = (props) => {
 					label={__("Text Font Size", "ultimate-blocks")}
 				/>
 			</InspectorControls>
+			{/* The block's colors in the Styles tab's Color group, like the other blocks.
+			    They write the same starColor and reviewTextColor attributes as the
+			    ColorPalette panel did, so saved colors keep working. */}
+			<InspectorControls group="color">
+				<ColorSettings
+					attrKey="starColor"
+					label={__("Star Color", "ultimate-blocks")}
+				/>
+				<ColorSettings
+					attrKey="reviewTextColor"
+					label={__("Text Color", "ultimate-blocks")}
+				/>
+			</InspectorControls>
 			<InspectorControls group="styles">
-				<PanelBody title={__("General")} initialOpen={true}>
-					<RangeControl
-						label={__("Star size")}
-						value={starSize}
-						onChange={(value) => setAttributes({ starSize: value })}
-						min={10}
-						max={30}
-						beforeIcon="editor-contract"
-						afterIcon="editor-expand"
-					/>
-				</PanelBody>
-				<PanelBody title={__("Colors")}>
-					<p>
-						{__("Star Color")}
-						<span
-							class="component-color-indicator"
-							aria-label={`(Color: ${starColor})`}
-							style={{ background: starColor }}
-						/>
-					</p>
-					<ColorPalette
-						value={starColor}
-						onChange={(colorValue) => setAttributes({ starColor: colorValue })}
-					/>
-					<p>
-						{__("Text Color")}
-						{reviewTextColor && (
-							<span
-								class="component-color-indicator"
-								aria-label={`(Color: ${reviewTextColor})`}
-								style={{ background: reviewTextColor }}
-							/>
-						)}
-					</p>
-					<ColorPalette
-						value={reviewTextColor}
-						onChange={(reviewTextColor) => setAttributes({ reviewTextColor })}
-					/>
-				</PanelBody>
 				<PanelBody
-					title={__("Dimension Settings", "ultimate-blocks")}
+					title={__("Dimensions", "ultimate-blocks")}
 					initialOpen={false}
 				>
 					<SpacingControl
@@ -208,6 +182,17 @@ export const inspectorControls = (props) => {
 						sides={["all"]}
 						attrKey="gap"
 						label={__("Gap", "ultimate-blocks")}
+					/>
+				</PanelBody>
+				<PanelBody title={__("Star size", "ultimate-blocks")} initialOpen={false}>
+					<RangeControl
+						label={__("Star size")}
+						value={starSize}
+						onChange={(value) => setAttributes({ starSize: value })}
+						min={10}
+						max={30}
+						beforeIcon="editor-contract"
+						afterIcon="editor-expand"
 					/>
 				</PanelBody>
 			</InspectorControls>

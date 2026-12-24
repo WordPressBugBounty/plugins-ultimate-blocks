@@ -1,3 +1,4 @@
+import { registerLegacyBlockType } from "../../utils/legacy-blocks";
 import icon from "../icon";
 import { closeSmall, Icon } from "@wordpress/icons";
 
@@ -91,8 +92,9 @@ function NewDropdown(props) {
 					</button>
 					{showDropdown && (
 						<ul className="ub-content-filter-dropdown-content">
-							{dropdownContent.map((item) => (
+							{dropdownContent.map((item, index) => (
 								<li
+									key={index}
 									onClick={() => {
 										setAttributes({
 											selectedFilters: [
@@ -183,8 +185,8 @@ function OldContentFilterEntry(props) {
 			<div className="ub-content-assigned-filter-tag-area">
 				{tagList
 					.filter((tag) => tag != null && tag.hasOwnProperty("name"))
-					.map((tag) => (
-						<div className="ub-content-assigned-filter-tag">
+					.map((tag, index) => (
+						<div key={index} className="ub-content-assigned-filter-tag">
 							<div className="ub-content-filter-tag-deselect">
 								<span
 									title={__("Deselect This Filter")}
@@ -288,7 +290,7 @@ function ContentFilterEntry(props) {
 			</BlockControls>
 			<InspectorControls group="styles">
 				<PanelBody
-					title={__("Dimension Settings", "ultimate-blocks")}
+					title={__("Dimensions", "ultimate-blocks")}
 					initialOpen={false}
 				>
 					<SpacingControl
@@ -313,8 +315,8 @@ function ContentFilterEntry(props) {
 				<div className="ub-content-assigned-filter-tag-area">
 					{tagList
 						.filter((tag) => tag != null && tag.hasOwnProperty("name"))
-						.map((tag) => (
-							<div className="ub-content-assigned-filter-tag">
+						.map((tag, index) => (
+							<div key={index} className="ub-content-assigned-filter-tag">
 								<div className="ub-content-filter-tag-deselect">
 									<span
 										title={__("Deselect This Filter")}
@@ -351,7 +353,7 @@ function ContentFilterEntry(props) {
 	);
 }
 
-registerBlockType("ub/content-filter-entry", {
+registerLegacyBlockType("ub/content-filter-entry", {
 	title: __("Content Filter Entry"),
 	parent: __("ub/content-filter"),
 	icon: icon,
@@ -416,7 +418,7 @@ registerBlockType("ub/content-filter-entry", {
 				{/*<p>
 					Categories:{' '}
 					{tagList.map((filter, i) => (
-						<span>{`${filter.name}${
+						<span key={i}>{`${filter.name}${
 							tagList.length - 1 > i ? ', ' : ''
 						}`}</span>
 					))}

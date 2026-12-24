@@ -14,7 +14,8 @@ import {
 function LineHeightControl({ attrKey, label, showDefault, isSingle = true }) {
 	const { clientId } = useBlockEditContext();
 	const attributes = useSelect(
-		(select) => select("core/block-editor").getSelectedBlock().attributes,
+		(select) => select("core/block-editor").getBlockAttributes(clientId),
+		[clientId],
 	);
 	const { updateBlockAttributes } = useDispatch("core/block-editor");
 	const setAttributes = (newAttributes) => {

@@ -1,3 +1,4 @@
+import { registerLegacyBlockType } from "../utils/legacy-blocks";
 import icon from "./icons/icon";
 
 import {
@@ -39,7 +40,7 @@ const { compose } = wp.compose;
  *                             registered; otherwise `undefined`.
  */
 
-registerBlockType("ub/call-to-action", {
+registerLegacyBlockType("ub/call-to-action", {
 	title: __("Call to Action", "ultimate-blocks"),
 	icon: icon,
 	category: "ultimateblocks",

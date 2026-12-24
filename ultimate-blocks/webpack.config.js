@@ -17,12 +17,43 @@ const ICON_LIBRARY_REQUEST = '@ultimate-blocks/icon-library';
 const ICON_LIBRARY_GLOBAL = ['ultimateBlocks', 'iconLibrary'];
 const ICON_LIBRARY_HANDLE = 'ultimate-blocks-icon-library';
 
+/**
+ * Font Awesome's solid and brand packs are a script of their own as well,
+ * exposed as window.ultimateBlocks.fontAwesome under the
+ * "ultimate-blocks-font-awesome" handle (see src/font-awesome.js). An import of
+ * either npm package, by our code or by the prebuilt ub-common library, becomes
+ * that global, so the packs are not bundled into the editor scripts.
+ */
+const FONT_AWESOME_HANDLE = 'ultimate-blocks-font-awesome';
+const FONT_AWESOME_GLOBALS = new Map([
+	[
+		'@fortawesome/free-solid-svg-icons',
+		['ultimateBlocks', 'fontAwesome', 'solid'],
+	],
+	[
+		'@fortawesome/free-brands-svg-icons',
+		['ultimateBlocks', 'fontAwesome', 'brands'],
+	],
+]);
+
 // The plugin ships inside @wordpress/scripts, so its class is taken from the
 // instance the default config already holds.
 const defaultDependencyExtraction = defaultConfig.plugins.find(
 	(p) => p.constructor.name === 'DependencyExtractionWebpackPlugin'
 );
 const DependencyExtractionWebpackPlugin = defaultDependencyExtraction.constructor;
+
+/**
+ * Path of a Font Awesome pack's ES module build. The packs ship the same icons
+ * twice, index.mjs for `import` and index.js for `require`; the script that
+ * exposes them reaches index.mjs through an alias, since the npm names are
+ * replaced with the global.
+ *
+ * @param {string} name package name
+ * @return {string} absolute path of the package's ES module build
+ */
+const fontAwesomeModule = (name) =>
+	path.join(path.dirname(require.resolve(name)), 'index.mjs');
 
 // ignore list to mark given components as development specific
 const developmentComponentIgnoreList = [
@@ -34,7 +65,6 @@ const customConfig = {
 	...defaultConfig,
 	entry: {
 		blocks: path.resolve(process.cwd(), 'src', 'blocks.js'),
-		priority: path.resolve(process.cwd(), 'src', 'priority.js'),
 		'ub-admin-settings': path.resolve(
 			process.cwd(),
 			'admin',
@@ -59,6 +89,10 @@ const customConfig = {
 			),
 			library: { name: ICON_LIBRARY_GLOBAL, type: 'window' },
 		},
+		'font-awesome': {
+			import: path.resolve(process.cwd(), 'src', 'font-awesome.js'),
+			library: { name: ['ultimateBlocks', 'fontAwesome'], type: 'window' },
+		},
 	},
 	resolve: {
 		...defaultConfig.resolve,
@@ -80,6 +114,14 @@ const customConfig = {
 			$Stores: path.resolve(__dirname, 'admin', 'js', 'src', 'stores'),
 			$Styles: path.resolve(__dirname, 'admin', 'css', 'src'),
 			$EditorComponents: path.resolve(__dirname, 'src', 'inc', 'components'),
+
+			// The Font Awesome packs, for src/font-awesome.js only.
+			$FontAwesomeSolid: fontAwesomeModule(
+				'@fortawesome/free-solid-svg-icons'
+			),
+			$FontAwesomeBrands: fontAwesomeModule(
+				'@fortawesome/free-brands-svg-icons'
+			),
 
 			// Keep the automatic JSX runtime on WordPress' React instance rather
 			// than letting webpack inline React's own copy. See the shim for why.
@@ -122,10 +164,20 @@ const customConfig = {
 		),
 		new DependencyExtractionWebpackPlugin({
 			...defaultDependencyExtraction?.options,
-			requestToExternal: (request) =>
-				request === ICON_LIBRARY_REQUEST ? ICON_LIBRARY_GLOBAL : undefined,
-			requestToHandle: (request) =>
-				request === ICON_LIBRARY_REQUEST ? ICON_LIBRARY_HANDLE : undefined,
+			requestToExternal: (request) => {
+				if (request === ICON_LIBRARY_REQUEST) {
+					return ICON_LIBRARY_GLOBAL;
+				}
+				return FONT_AWESOME_GLOBALS.get(request);
+			},
+			requestToHandle: (request) => {
+				if (request === ICON_LIBRARY_REQUEST) {
+					return ICON_LIBRARY_HANDLE;
+				}
+				return FONT_AWESOME_GLOBALS.has(request)
+					? FONT_AWESOME_HANDLE
+					: undefined;
+			},
 		}),
 		new IgnoreEmitPlugin(['blocks.build.asset.php', /\.map$/]),
 		new DefinePlugin({

@@ -5,21 +5,13 @@ function ub_render_call_to_action_block($attributes, $_, $block) {
     $classes = array( 'ub_call_to_action' );
 	$block_attrs = $block->parsed_block['attrs'];
 
-	$padding = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['padding']) ? $block_attrs['padding'] : array() );
-	$margin  = Ultimate_Blocks\includes\get_spacing_css( isset($block_attrs['margin']) ? $block_attrs['margin'] : array() );
-
-	$wrapper_padding = array(
-		'padding-top'        => isset($padding['top']) ? $padding['top'] : "",
-		'padding-left'       => isset($padding['left']) ? $padding['left'] : "",
-		'padding-right'      => isset($padding['right']) ? $padding['right'] : "",
-		'padding-bottom'     => isset($padding['bottom']) ? $padding['bottom'] : "",
-		'margin-top'         => !empty($margin['top']) ? $margin['top']  : "",
-		'margin-left'        => !empty($margin['left']) ? $margin['left']  : "",
-		'margin-right'       => !empty($margin['right']) ? $margin['right']  : "",
-		'margin-bottom'      => !empty($margin['bottom']) ? $margin['bottom']  : "",
-		'background-color' => isset($attributes['ctaBackgroundColor']) ? $attributes['ctaBackgroundColor'] : "",
-		'border-width' => isset($attributes['ctaBorderSize']) ? $attributes['ctaBorderSize'] . 'px' : "",
-		'border-color' => isset($attributes['ctaBorderColor']) ? $attributes['ctaBorderColor'] : "",
+	$wrapper_padding = array_merge(
+		Ultimate_Blocks\includes\get_spacing_styles( $block_attrs ),
+		array(
+			'background-color' => isset($attributes['ctaBackgroundColor']) ? $attributes['ctaBackgroundColor'] : "",
+			'border-width' => isset($attributes['ctaBorderSize']) ? $attributes['ctaBorderSize'] . 'px' : "",
+			'border-color' => isset($attributes['ctaBorderColor']) ? $attributes['ctaBorderColor'] : "",
+		)
 	);
 	$cta_headline_styles = array(
 	'font-size' => isset($attributes['headFontSize']) ? $attributes['headFontSize'] . 'px' : "",

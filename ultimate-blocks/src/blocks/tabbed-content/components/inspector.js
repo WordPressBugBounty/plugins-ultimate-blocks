@@ -67,7 +67,7 @@ class Inspector extends Component {
 		return (
 			<>
 				<InspectorControls group="settings">
-					<PanelBody title={__("Tab Type")}>
+					<PanelBody title={__("Tab type", "ultimate-blocks")} initialOpen={true}>
 						<RadioControl
 							selected={tabStyle}
 							options={["tabs", "pills", "underline"].map((a) => ({
@@ -78,7 +78,7 @@ class Inspector extends Component {
 						/>
 					</PanelBody>
 
-					<PanelBody title={__("General", "ultimate-blocks")} initialOpen>
+					<PanelBody title={__("Tabs", "ultimate-blocks")} initialOpen={false}>
 						{tabsTitle.length > 0 && (
 							<UBSelectControl
 								label={
@@ -116,7 +116,107 @@ class Inspector extends Component {
 						/>
 					</PanelBody>
 
-					<PanelBody title={__("Tab Anchors")} initialOpen={false}>
+					<PanelBody title={__("Tab layout", "ultimate-blocks")} initialOpen={false}>
+						{/* CustomToggleGroupControl replaces ButtonGroup, deprecated since WP 6.8 (console: "wp.components.ButtonGroup is deprecated") */}
+						{/* the controls of this panel sit in one column with an even gap */}
+						<div style={{ display: "grid", gap: "16px" }}>
+							<CustomToggleGroupControl
+								isBlock
+								label={__("Mode")}
+								value={displayMode}
+								onChange={(value) => this.setState({ displayMode: value })}
+								options={[
+									{
+										value: "desktop",
+										icon: "desktop",
+										label: __("Desktop"),
+									},
+									{
+										value: "tablet",
+										icon: "tablet",
+										label: __("Tablet"),
+									},
+									{
+										value: "mobile",
+										icon: "smartphone",
+										label: __("Mobile"),
+									},
+								]}
+							/>
+							{displayMode === "desktop" && (
+								<CustomToggleGroupControl
+									isBlock
+									label={__("Tab Display")}
+									value={tabVertical ? "vertical" : "horizontal"}
+									onChange={(value) =>
+										setAttributes({ tabVertical: value === "vertical" })
+									}
+									options={[
+										{
+											value: "horizontal",
+											icon: horizontalTabIcon,
+											label: __("Horizontal"),
+										},
+										{
+											value: "vertical",
+											icon: verticalTabIcon,
+											label: __("Vertical"),
+										},
+									]}
+								/>
+							)}
+							{displayMode === "tablet" && (
+								<CustomToggleGroupControl
+									isBlock
+									label={__("Tablet Tab Display")}
+									attributeKey="tabletTabDisplay"
+									options={[
+									{
+										value: "horizontaltab",
+										icon: horizontalTabIcon,
+										label: __("Horizontal"),
+									},
+									{
+										value: "verticaltab",
+										icon: verticalTabIcon,
+										label: __("Vertical"),
+									},
+									{
+										value: "accordion",
+										icon: accordionIcon,
+										label: __("Accordion"),
+									},
+								]}
+								/>
+							)}
+							{displayMode === "mobile" && (
+								<CustomToggleGroupControl
+									isBlock
+									label={__("Mobile Tab Display")}
+									attributeKey="mobileTabDisplay"
+									options={[
+									{
+										value: "horizontaltab",
+										icon: horizontalTabIcon,
+										label: __("Horizontal"),
+									},
+									{
+										value: "verticaltab",
+										icon: verticalTabIcon,
+										label: __("Vertical"),
+									},
+									{
+										value: "accordion",
+										icon: accordionIcon,
+										label: __("Accordion"),
+									},
+								]}
+								/>
+							)}
+						</div>
+					</PanelBody>
+
+					<PanelBody title={__("Tab anchors", "ultimate-blocks")} initialOpen={false}>
 						<ToggleControl
 							label={__("Use tab anchors")}
 							checked={useAnchors}
@@ -227,107 +327,8 @@ class Inspector extends Component {
 							return el;
 						}}
 					/>
-					<PanelBody title={__("Tab Layout")} initialOpen={false}>
-						{/* CustomToggleGroupControl replaces ButtonGroup, deprecated since WP 6.8 (console: "wp.components.ButtonGroup is deprecated") */}
-						{/* the controls of this panel sit in one column with an even gap */}
-						<div style={{ display: "grid", gap: "16px" }}>
-							<CustomToggleGroupControl
-								isBlock
-								label={__("Mode")}
-								value={displayMode}
-								onChange={(value) => this.setState({ displayMode: value })}
-								options={[
-									{
-										value: "desktop",
-										icon: "desktop",
-										label: __("Desktop"),
-									},
-									{
-										value: "tablet",
-										icon: "tablet",
-										label: __("Tablet"),
-									},
-									{
-										value: "mobile",
-										icon: "smartphone",
-										label: __("Mobile"),
-									},
-								]}
-							/>
-							{displayMode === "desktop" && (
-								<CustomToggleGroupControl
-									isBlock
-									label={__("Tab Display")}
-									value={tabVertical ? "vertical" : "horizontal"}
-									onChange={(value) =>
-										setAttributes({ tabVertical: value === "vertical" })
-									}
-									options={[
-										{
-											value: "horizontal",
-											icon: horizontalTabIcon,
-											label: __("Horizontal"),
-										},
-										{
-											value: "vertical",
-											icon: verticalTabIcon,
-											label: __("Vertical"),
-										},
-									]}
-								/>
-							)}
-							{displayMode === "tablet" && (
-								<CustomToggleGroupControl
-									isBlock
-									label={__("Tablet Tab Display")}
-									attributeKey="tabletTabDisplay"
-									options={[
-									{
-										value: "horizontaltab",
-										icon: horizontalTabIcon,
-										label: __("Horizontal"),
-									},
-									{
-										value: "verticaltab",
-										icon: verticalTabIcon,
-										label: __("Vertical"),
-									},
-									{
-										value: "accordion",
-										icon: accordionIcon,
-										label: __("Accordion"),
-									},
-								]}
-								/>
-							)}
-							{displayMode === "mobile" && (
-								<CustomToggleGroupControl
-									isBlock
-									label={__("Mobile Tab Display")}
-									attributeKey="mobileTabDisplay"
-									options={[
-									{
-										value: "horizontaltab",
-										icon: horizontalTabIcon,
-										label: __("Horizontal"),
-									},
-									{
-										value: "verticaltab",
-										icon: verticalTabIcon,
-										label: __("Vertical"),
-									},
-									{
-										value: "accordion",
-										icon: accordionIcon,
-										label: __("Accordion"),
-									},
-								]}
-								/>
-							)}
-						</div>
-					</PanelBody>
 					<PanelBody
-						title={__("Dimension Settings", "ultimate-blocks")}
+						title={__("Dimensions", "ultimate-blocks")}
 						initialOpen={false}
 					>
 						<SpacingControl

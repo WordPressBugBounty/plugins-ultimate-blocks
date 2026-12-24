@@ -10,6 +10,7 @@ import {
 	upgradeButtonLabel,
 	mergeRichTextArray,
 	getParentBlock,
+	useUniqueBlockID,
 } from "../../../common";
 
 import { __ } from "@wordpress/i18n";
@@ -27,6 +28,7 @@ import { ToolbarGroup, ToolbarButton } from "@wordpress/components";
 import {
 	generateStyles,
 	getSpacingCss,
+	getSpacingStyles,
 	getSpacingPresetCssVar,
 } from "../../utils/styling-helpers";
 import GenericStyleControl, {
@@ -342,10 +344,20 @@ export class OldTabHolder extends Component {
 }
 
 export const TabHolder = (props) => {
-	const [state, setState] = useState({
-		index: -1,
-		oldArrangement: [],
-		editorActiveTab: props.attributes.activeTab,
+	// The editor opens on the tab that was shown when the post was saved, so
+	// loading the post does not rewrite every tab's isActive. If the saved
+	// tabs do not show exactly one tab, the block's active tab is used.
+	const [state, setState] = useState(() => {
+		const savedTabs = props.block?.innerBlocks ?? [];
+		const shownTabs = savedTabs.filter((tab) => tab.attributes.isActive);
+		return {
+			index: -1,
+			oldArrangement: [],
+			editorActiveTab:
+				shownTabs.length === 1
+					? savedTabs.indexOf(shownTabs[0])
+					: props.attributes.activeTab,
+		};
 	});
 
 	const styleClipboard = createStyleClipboard(
@@ -419,8 +431,10 @@ export const TabHolder = (props) => {
 	let block = null;
 	const rootBlock = getParentBlock(props.rootBlockClientId, "core/block");
 
+	// The sortable title components are cached per block in this editor
+	// session. They are looked up by clientId, so nothing is saved in the post.
 	for (const bl of window.ubTabbedContentBlocks) {
-		if (bl.id === attributes.id) {
+		if (bl.id === props.clientId) {
 			block = bl;
 			break;
 		}
@@ -428,14 +442,11 @@ export const TabHolder = (props) => {
 
 	if (!block) {
 		block = {
-			id: props.block.clientId,
+			id: props.clientId,
 			SortableItem: null,
 			SortableList: null,
 		};
 		window.ubTabbedContentBlocks.push(block);
-		if (!rootBlock) {
-			setAttributes({ id: block.id });
-		}
 	}
 
 	if (!attributes.tabsTitle) {
@@ -608,12 +619,12 @@ export const TabHolder = (props) => {
 	const newArrangement = tabs.map((tab) => tab.attributes.index);
 
 	if (!newArrangement.every((i, j) => i === oldArrangement[j]) && !rootBlock) {
-		tabs.forEach((tab, i) =>
-			updateBlockAttributes(tab.clientId, {
-				index: i,
-				isActive: editorActiveTab === i,
-			}),
-		);
+		tabs.forEach((tab, i) => {
+			const isActive = editorActiveTab === i;
+			if (tab.attributes.index !== i || tab.attributes.isActive !== isActive) {
+				updateBlockAttributes(tab.clientId, { index: i, isActive });
+			}
+		});
 		setState((s) => ({ ...s, oldArrangement: newArrangement }));
 	}
 
@@ -632,14 +643,17 @@ export const TabHolder = (props) => {
 		}
 	}
 
-	if (blockID === "") {
-		setAttributes({ blockID: props.block.clientId });
-	}
 	useEffect(() => {
-		if (!rootBlock) {
-			setAttributes({ blockID: props.block.clientId });
+		if (blockID === "" && props.clientId) {
+			setAttributes({ blockID: props.clientId });
 		}
-	}, [props.block?.clientId]);
+	}, []);
+	useUniqueBlockID(
+		blockID,
+		props.clientId,
+		props.rootBlockClientId,
+		setAttributes,
+	);
 	useEffect(() => {
 		const { attributes, setAttributes } = props;
 		const { tabsTitle, tabsTitleAlignment, tabsAnchor, useAnchors } =
@@ -659,19 +673,10 @@ export const TabHolder = (props) => {
 			});
 		}
 	}, []);
-	const paddingObj = getSpacingCss(padding);
-	const marginObj = getSpacingCss(margin);
 	const blockGap = getSpacingPresetCssVar(gap?.all) ?? "";
 
 	let styles = {
-		paddingTop: paddingObj?.top,
-		paddingRight: paddingObj?.right,
-		paddingBottom: paddingObj?.bottom,
-		paddingLeft: paddingObj?.left,
-		marginTop: marginObj?.top,
-		marginRight: marginObj?.right,
-		marginBottom: marginObj?.bottom,
-		marginLeft: marginObj?.left,
+		...getSpacingStyles(padding, margin),
 		gap: blockGap,
 	};
 	const blockProps = useBlockProps({
@@ -693,168 +698,170 @@ export const TabHolder = (props) => {
 		fontWeight: attributes.contentFontAppearance?.fontWeight,
 	});
 
-	return [
-		isSelected && (
-			<>
-				<BlockControls group="block">
-					<GenericStyleControl
-						attributes={attributes}
-						setAttributes={setAttributes}
-						clipboard={styleClipboard}
-						blockName="Tabs (UB)"
-					/>
-					<BlockAlignmentControl
-						value={align}
-						controls={["wide", "full"]}
-						onChange={(value) => setAttributes({ align: value })}
-					/>
-				</BlockControls>
-				<BlockControls>
-					<ToolbarGroup>
-						{["left", "center", "right"].map((a) => (
-							<ToolbarButton
-								icon={`editor-align${a}`}
-								label={__(`Align Tab Title ${a[0].toUpperCase() + a.slice(1)}`)}
-								isActive={tabsTitleAlignment[editorActiveTab] === a}
-								onClick={() =>
-									setAttributes({
-										tabsTitleAlignment: [
-											...tabsTitleAlignment.slice(0, editorActiveTab),
-											a,
-											...tabsTitleAlignment.slice(editorActiveTab + 1),
-										],
-									})
-								}
-							/>
-						))}
-					</ToolbarGroup>
-					<ToolbarGroup>
-						{["left", "center", "right"].map((a) => (
-							<ToolbarButton
-								icon={`align-${a}`}
-								label={__(`Align Tabs ${a[0].toUpperCase() + a.slice(1)}`)}
-								onClick={() => setAttributes({ tabsAlignment: a })}
-							/>
-						))}
-					</ToolbarGroup>
-				</BlockControls>
-			</>
-		),
-		isSelected && (
-			<Inspector
-				showIconControls={showIconControls}
-				showImageControls={showImageControls}
-				{...{
-					attributes,
-					setAttributes,
-					ProGeneralControls,
-					ProInspectorControls,
-					showControls,
-					editorActiveTab,
-					clientId: props.clientId,
-				}}
-			/>
-		),
-		<div {...blockProps}>
-			<div
-				className={`${className}-tab-holder ${
-					attributes.tabVertical ? "vertical-tab-width" : ""
-				}`}
-			>
-				<block.SortableList
-					axis={attributes.tabVertical ? "y" : "x"}
-					propz={{
-						...props,
-						attributes: { ...attributes, activeTab: editorActiveTab },
-					}}
-					items={attributes.tabsTitle}
-					onSortEnd={({ oldIndex, newIndex }) => {
-						const titleItems = attributes.tabsTitle.slice(0);
-						const alignments = attributes.tabsTitleAlignment.slice(0);
-
-						// Keep activeTab pointing to the same tab content after reorder
-						let newActiveTab = activeTab;
-						if (activeTab === oldIndex) {
-							newActiveTab = newIndex;
-						} else if (oldIndex < activeTab && activeTab <= newIndex) {
-							newActiveTab = activeTab - 1;
-						} else if (newIndex <= activeTab && activeTab < oldIndex) {
-							newActiveTab = activeTab + 1;
-						}
-
-						setAttributes({
-							tabsTitle: arrayMove(titleItems, oldIndex, newIndex),
-							tabsTitleAlignment: arrayMove(alignments, oldIndex, newIndex),
-							activeControl: `tab-title-${newIndex}`,
-							activeTab: newActiveTab,
-						});
-
-						moveBlockToPosition(
-							tabs.filter((tab) => tab.attributes.index === oldIndex)[0]
-								.clientId,
-							props.block.clientId,
-							props.block.clientId,
-							newIndex,
-						);
-
-						setState((s) => ({ ...s, editorActiveTab: newIndex }));
-						tabs.forEach((tab, i) => {
-							updateBlockAttributes(tab.clientId, {
-								isActive: oldIndex === i,
-							});
-						});
-						proOnSortEnd && proOnSortEnd();
-					}}
-					onRemoveTitle={(i) => {
-						setAttributes({
-							tabsTitle: [...tabsTitle.slice(0, i), ...tabsTitle.slice(i + 1)],
-							tabsTitleAlignment: [
-								...tabsTitleAlignment.slice(0, i),
-								...tabsTitleAlignment.slice(i + 1),
-							],
-							activeTab: 0,
-							tabsAnchor: useAnchors
-								? [...tabsAnchor.slice(0, i), ...tabsAnchor.slice(i + 1)]
-								: [],
-						});
-
-						removeBlock(
-							tabs.filter((tab) => tab.attributes.index === i)[0].clientId,
-						);
-
-						showControls("tab-title", 0);
-						proOnRemoveTitle && proOnRemoveTitle(i);
-					}}
-					onAddTab={addTab}
-					toggleTitle={showControls}
-					useDragHandle={true}
-					onChangeTitle={(content, i) => {
-						setAttributes({
-							tabsTitle: [
-								...attributes.tabsTitle.slice(0, i),
-								content,
-								...attributes.tabsTitle.slice(i + 1),
-							],
-						});
+	return (
+		<>
+			{isSelected && (
+				<>
+					<BlockControls group="block">
+						<GenericStyleControl
+							attributes={attributes}
+							setAttributes={setAttributes}
+							clipboard={styleClipboard}
+							blockName="Tabs (UB)"
+						/>
+						<BlockAlignmentControl
+							value={align}
+							controls={["wide", "full"]}
+							onChange={(value) => setAttributes({ align: value })}
+						/>
+					</BlockControls>
+					<BlockControls>
+						<ToolbarGroup>
+							{["left", "center", "right"].map((a) => (
+								<ToolbarButton key={a}
+									icon={`editor-align${a}`}
+									label={__(`Align Tab Title ${a[0].toUpperCase() + a.slice(1)}`)}
+									isActive={tabsTitleAlignment[editorActiveTab] === a}
+									onClick={() =>
+										setAttributes({
+											tabsTitleAlignment: [
+												...tabsTitleAlignment.slice(0, editorActiveTab),
+												a,
+												...tabsTitleAlignment.slice(editorActiveTab + 1),
+											],
+										})
+									}
+								/>
+							))}
+						</ToolbarGroup>
+						<ToolbarGroup>
+							{["left", "center", "right"].map((a) => (
+								<ToolbarButton key={a}
+									icon={`align-${a}`}
+									label={__(`Align Tabs ${a[0].toUpperCase() + a.slice(1)}`)}
+									onClick={() => setAttributes({ tabsAlignment: a })}
+								/>
+							))}
+						</ToolbarGroup>
+					</BlockControls>
+				</>
+			)}
+			{isSelected && (
+				<Inspector
+					showIconControls={showIconControls}
+					showImageControls={showImageControls}
+					{...{
+						attributes,
+						setAttributes,
+						ProGeneralControls,
+						ProInspectorControls,
+						showControls,
+						editorActiveTab,
+						clientId: props.clientId,
 					}}
 				/>
-			</div>
-			<div
-				className={`${className}-tabs-content ${
-					props.attributes.tabVertical ? "vertical-content-width" : ""
-				}`}
-				style={generateStyles(tabContentsStyles)}
-			>
-				{isCTAEnabled && isCTAEnabled ? (
-					CTATab && CTATab
-				) : (
-					<InnerBlocks
-						templateLock={false}
-						allowedBlocks={["ub/tab-block"]}
-						template={[["ub/tab-block"]]}
+			)}
+			<div {...blockProps}>
+				<div
+					className={`${className}-tab-holder ${
+						attributes.tabVertical ? "vertical-tab-width" : ""
+					}`}
+				>
+					<block.SortableList
+						axis={attributes.tabVertical ? "y" : "x"}
+						propz={{
+							...props,
+							attributes: { ...attributes, activeTab: editorActiveTab },
+						}}
+						items={attributes.tabsTitle}
+						onSortEnd={({ oldIndex, newIndex }) => {
+							const titleItems = attributes.tabsTitle.slice(0);
+							const alignments = attributes.tabsTitleAlignment.slice(0);
+
+							// Keep activeTab pointing to the same tab content after reorder
+							let newActiveTab = activeTab;
+							if (activeTab === oldIndex) {
+								newActiveTab = newIndex;
+							} else if (oldIndex < activeTab && activeTab <= newIndex) {
+								newActiveTab = activeTab - 1;
+							} else if (newIndex <= activeTab && activeTab < oldIndex) {
+								newActiveTab = activeTab + 1;
+							}
+
+							setAttributes({
+								tabsTitle: arrayMove(titleItems, oldIndex, newIndex),
+								tabsTitleAlignment: arrayMove(alignments, oldIndex, newIndex),
+								activeControl: `tab-title-${newIndex}`,
+								activeTab: newActiveTab,
+							});
+
+							moveBlockToPosition(
+								tabs.filter((tab) => tab.attributes.index === oldIndex)[0]
+									.clientId,
+								props.block.clientId,
+								props.block.clientId,
+								newIndex,
+							);
+
+							setState((s) => ({ ...s, editorActiveTab: newIndex }));
+							tabs.forEach((tab, i) => {
+								updateBlockAttributes(tab.clientId, {
+									isActive: oldIndex === i,
+								});
+							});
+							proOnSortEnd && proOnSortEnd();
+						}}
+						onRemoveTitle={(i) => {
+							setAttributes({
+								tabsTitle: [...tabsTitle.slice(0, i), ...tabsTitle.slice(i + 1)],
+								tabsTitleAlignment: [
+									...tabsTitleAlignment.slice(0, i),
+									...tabsTitleAlignment.slice(i + 1),
+								],
+								activeTab: 0,
+								tabsAnchor: useAnchors
+									? [...tabsAnchor.slice(0, i), ...tabsAnchor.slice(i + 1)]
+									: [],
+							});
+
+							removeBlock(
+								tabs.filter((tab) => tab.attributes.index === i)[0].clientId,
+							);
+
+							showControls("tab-title", 0);
+							proOnRemoveTitle && proOnRemoveTitle(i);
+						}}
+						onAddTab={addTab}
+						toggleTitle={showControls}
+						useDragHandle={true}
+						onChangeTitle={(content, i) => {
+							setAttributes({
+								tabsTitle: [
+									...attributes.tabsTitle.slice(0, i),
+									content,
+									...attributes.tabsTitle.slice(i + 1),
+								],
+							});
+						}}
 					/>
-				)}
+				</div>
+				<div
+					className={`${className}-tabs-content ${
+						props.attributes.tabVertical ? "vertical-content-width" : ""
+					}`}
+					style={generateStyles(tabContentsStyles)}
+				>
+					{isCTAEnabled && isCTAEnabled ? (
+						CTATab && CTATab
+					) : (
+						<InnerBlocks
+							templateLock={false}
+							allowedBlocks={["ub/tab-block"]}
+							template={[["ub/tab-block"]]}
+						/>
+					)}
+				</div>
 			</div>
-		</div>,
-	];
+		</>
+	);
 };

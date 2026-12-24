@@ -10,7 +10,6 @@ import { __ } from "@wordpress/i18n";
 import { registerBlockType } from "@wordpress/blocks";
 import {
 	ColorSettings,
-	ColorSettingsWithGradient,
 	SpacingControl,
 	CustomToggleGroupControl,
 } from "../components";
@@ -39,11 +38,11 @@ import {
 
 import { useSelect } from "@wordpress/data";
 import metadata from "./block.json";
-import { getParentBlock } from "../../common";
+import { useUniqueBlockID } from "../../common";
 import {
 	generateStyles,
 	getBackgroundColorVar,
-	getSpacingCss,
+	getSpacingStyles,
 } from "../utils/styling-helpers";
 import GenericStyleControl, {
 	createStyleClipboard,
@@ -247,12 +246,7 @@ function ImageSliderMain(props) {
 	} else if (!showPageDots && usePagination) {
 		setAttributes({ usePagination: false });
 	}
-	useEffect(() => {
-		const rootBlock = getParentBlock(rootBlockClientId, "core/block");
-		if (!rootBlock) {
-			setAttributes({ blockID: block.clientId });
-		}
-	}, [block?.clientId]);
+	useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, setAttributes);
 	if (paginationType === "") {
 		setAttributes({ paginationType: "bullets" });
 	}
@@ -270,18 +264,9 @@ function ImageSliderMain(props) {
 	) {
 		classes.push("ub-navigation-outside");
 	}
-	const paddingObj = getSpacingCss(padding);
-	const marginObj = getSpacingCss(margin);
 	const imageSliderWrapperStyles = {
 		minHeight: `${30 + (imageArray.length ? sliderHeight : 200)}px`,
-		paddingTop: paddingObj?.top,
-		paddingRight: paddingObj?.right,
-		paddingBottom: paddingObj?.bottom,
-		paddingLeft: paddingObj?.left,
-		marginTop: marginObj?.top,
-		marginRight: marginObj?.right,
-		marginBottom: marginObj?.bottom,
-		marginLeft: marginObj?.left,
+		...getSpacingStyles(padding, margin),
 		"--swiper-navigation-color": navigationColor,
 		"--swiper-pagination-color": activePaginationColor,
 		"--swiper-inactive-pagination-color": paginationColor,
@@ -349,7 +334,7 @@ function ImageSliderMain(props) {
 			{isSelected && imageArray.length > 0 && (
 				<>
 					<InspectorControls group="settings">
-						<PanelBody title={__("Slider Settings")}>
+						<PanelBody title={__("Slider", "ultimate-blocks")} initialOpen={true}>
 							<RangeControl
 								min={1}
 								max={6}
@@ -466,7 +451,33 @@ function ImageSliderMain(props) {
 						</PanelBody>
 					</InspectorControls>
 					<InspectorControls group="styles">
-						<PanelBody title={__("Slider Settings")}>
+						<PanelBody
+							title={__("Dimensions", "ultimate-blocks")}
+							initialOpen={false}
+						>
+							<SpacingControl
+								showByDefault
+								attrKey="padding"
+								label={__("Padding", "ultimate-blocks")}
+							/>
+							<SpacingControl
+								minimumCustomValue={-Infinity}
+								showByDefault
+								attrKey="margin"
+								label={__("Margin", "ultimate-blocks")}
+							/>
+							<RangeControl
+								label={__("Height")}
+								value={sliderHeight}
+								onChange={(newHeight) => {
+									setAttributes({ sliderHeight: newHeight });
+									setComponentKey(componentKey + 1); //ensure proper placement of arrows and page dots
+								}}
+								min={200}
+								max={2000}
+							/>
+						</PanelBody>
+						<PanelBody title={__("Transition", "ultimate-blocks")} initialOpen={false}>
 							<SelectControl
 								label={__("Transition")}
 								value={transition}
@@ -579,32 +590,6 @@ function ImageSliderMain(props) {
 									}}
 								/>
 							)}
-							<RangeControl
-								label={__("Height")}
-								value={sliderHeight}
-								onChange={(newHeight) => {
-									setAttributes({ sliderHeight: newHeight });
-									setComponentKey(componentKey + 1); //ensure proper placement of arrows and page dots
-								}}
-								min={200}
-								max={2000}
-							/>
-						</PanelBody>
-						<PanelBody
-							title={__("Dimension Settings", "ultimate-blocks")}
-							initialOpen={false}
-						>
-							<SpacingControl
-								showByDefault
-								attrKey="padding"
-								label={__("Padding", "ultimate-blocks")}
-							/>
-							<SpacingControl
-								minimumCustomValue={-Infinity}
-								showByDefault
-								attrKey="margin"
-								label={__("Margin", "ultimate-blocks")}
-							/>
 						</PanelBody>
 					</InspectorControls>
 					<InspectorControls group="color">
@@ -620,8 +605,8 @@ function ImageSliderMain(props) {
 							attrKey="activePaginationColor"
 							label={__("Active Pagination Color", "ultimate-blocks")}
 						/>
-						<ColorSettingsWithGradient
-							attrBackgroundKey="navigationBackgroundColor"
+						<ColorSettings
+							attrKey="navigationBackgroundColor"
 							attrGradientKey="navigationGradientColor"
 							label={__("Navigation Background", "ultimate-blocks")}
 						/>
@@ -671,7 +656,7 @@ function ImageSliderMain(props) {
 							spaceBetween={spaceBetween}
 							slides={[
 								...imageArray.map((c, i) => (
-									<figure>
+									<figure key={i}>
 										<img
 											key={i}
 											src={c.url}

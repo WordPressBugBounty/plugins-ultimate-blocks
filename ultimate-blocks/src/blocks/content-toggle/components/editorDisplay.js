@@ -8,7 +8,7 @@ import {
 	upgradeButtonLabel,
 	getDescendantBlocks,
 	objectsMatch,
-	getParentBlock,
+	useUniqueBlockID,
 } from "../../../common";
 import SavedStylesInspector from "$Inc/components/SavedStyles/SavedStylesInspector";
 
@@ -48,8 +48,14 @@ import {
 	__experimentalToggleGroupControlOptionIcon as ToggleGroupControlOptionIcon,
 } from "@wordpress/components";
 
-import { SpacingControlWithToolsPanel, BorderControl } from "../../components";
-import { generateStyles, getSpacingCss } from "../../utils/styling-helpers";
+import {
+	SpacingControlWithToolsPanel,
+	BorderControl,
+	CustomFontSizePicker,
+	FontAppearanceControl,
+	FontFamilyControl,
+} from "../../components";
+import { generateStyles, getSpacingStyles } from "../../utils/styling-helpers";
 import { TITLE_TAG_OPTIONS } from "./constants";
 
 const INITIAL_STATE_HELP = {
@@ -340,12 +346,7 @@ export function PanelContent(props) {
 			),
 		);
 	}, []);
-	useEffect(() => {
-		const rootBlock = getParentBlock(rootBlockClientId, "core/block");
-		if (!rootBlock) {
-			setAttributes({ blockID: block.clientId });
-		}
-	}, [block?.clientId]);
+	useUniqueBlockID(blockID, block?.clientId, rootBlockClientId, setAttributes);
 
 	const [oldArrangement, setOldArrangement] = useState([]);
 	const [oldAttributeValues, setOldAttributeValues] = useState([]);
@@ -685,17 +686,8 @@ export function PanelContent(props) {
 			...(!collapsedOnMobile && { showOnlyOne: false }),
 		});
 	};
-	const paddingObj = getSpacingCss(padding);
-	const marginObj = getSpacingCss(margin);
 	const styles = {
-		paddingTop: paddingObj?.top,
-		paddingRight: paddingObj?.right,
-		paddingBottom: paddingObj?.bottom,
-		paddingLeft: paddingObj?.left,
-		marginTop: marginObj?.top,
-		marginRight: marginObj?.right,
-		marginBottom: marginObj?.bottom,
-		marginLeft: marginObj?.left,
+		...getSpacingStyles(padding, margin),
 	};
 	const finalProColorSettings = proColorSettings
 		? [...proColorSettings(panels, updateBlockAttributes)]
@@ -720,7 +712,7 @@ export function PanelContent(props) {
 			{isSelected && (
 				<>
 					<InspectorControls group="settings">
-						<PanelBody title={__("Title", "ultimate-blocks")} initialOpen={false}>
+						<PanelBody title={__("Title", "ultimate-blocks")} initialOpen={true}>
 							<SelectControl
 								__next40pxDefaultSize
 								__nextHasNoMarginBottom
@@ -740,7 +732,7 @@ export function PanelContent(props) {
 							/>
 						</PanelBody>
 						<PanelBody
-							title={__("Open / Close behavior", "ultimate-blocks")}
+							title={__("Open and close behavior", "ultimate-blocks")}
 							initialOpen={false}
 						>
 							<div className="ub-content-toggle-behavior-controls">
@@ -805,25 +797,6 @@ export function PanelContent(props) {
 										/>
 									)}
 							</div>
-						</PanelBody>
-						<PanelBody title={__("FAQ Schema")} initialOpen={false}>
-							<ToggleControl
-								__nextHasNoMarginBottom
-								label={__("Enable FAQ Schema")}
-								help={__(
-									"Adds FAQ structured data so search engines can read the panels as questions and answers.",
-									"ultimate-blocks",
-								)}
-								checked={hasFAQSchema}
-								onChange={() => {
-									setAttributes({ hasFAQSchema: !hasFAQSchema });
-									panels.forEach((panel) =>
-										updateBlockAttributes(panel.clientId, {
-											hasFAQSchema: !panel.attributes.hasFAQSchema,
-										}),
-									);
-								}}
-							/>
 						</PanelBody>
 					</InspectorControls>
 					<InspectorControls group="styles">
@@ -906,6 +879,32 @@ export function PanelContent(props) {
 							/>
 							{ColorControlProvider && ColorControlProvider}
 						</InspectorControls>
+						<InspectorControls group="typography">
+							<CustomFontSizePicker
+								attrKey="titleFontSize"
+								label={__("Title Font Size", "ultimate-blocks")}
+							/>
+							<FontFamilyControl
+								attrKey="titleFontFamily"
+								label={__("Title Font Family", "ultimate-blocks")}
+							/>
+							<FontAppearanceControl
+								attrKey="titleFontAppearance"
+								label={__("Title Appearance", "ultimate-blocks")}
+							/>
+							<CustomFontSizePicker
+								attrKey="contentFontSize"
+								label={__("Content Font Size", "ultimate-blocks")}
+							/>
+							<FontFamilyControl
+								attrKey="contentFontFamily"
+								label={__("Content Font Family", "ultimate-blocks")}
+							/>
+							<FontAppearanceControl
+								attrKey="contentFontAppearance"
+								label={__("Content Appearance", "ultimate-blocks")}
+							/>
+						</InspectorControls>
 						<InspectorControls group="border">
 							<BorderControl
 								showDefaultBorder
@@ -917,7 +916,7 @@ export function PanelContent(props) {
 							/>
 						</InspectorControls>
 						<PanelBody
-							title={__("Toggle Icon", "ultimate-blocks")}
+							title={__("Toggle icon", "ultimate-blocks")}
 							initialOpen={false}
 						>
 							<div className="ub-content-toggle-behavior-controls">
@@ -981,6 +980,28 @@ export function PanelContent(props) {
 						/>
 					</InspectorControls>
 					{SearchInspectorControl && SearchInspectorControl}
+					{/* After the pro search panel, so the schema panel stays last. */}
+					<InspectorControls group="settings">
+						<PanelBody title={__("FAQ schema", "ultimate-blocks")} initialOpen={false}>
+							<ToggleControl
+								__nextHasNoMarginBottom
+								label={__("Enable FAQ Schema")}
+								help={__(
+									"Adds FAQ structured data so search engines can read the panels as questions and answers.",
+									"ultimate-blocks",
+								)}
+								checked={hasFAQSchema}
+								onChange={() => {
+									setAttributes({ hasFAQSchema: !hasFAQSchema });
+									panels.forEach((panel) =>
+										updateBlockAttributes(panel.clientId, {
+											hasFAQSchema: !panel.attributes.hasFAQSchema,
+										}),
+									);
+								}}
+							/>
+						</PanelBody>
+					</InspectorControls>
 				</>
 			)}
 			<div
